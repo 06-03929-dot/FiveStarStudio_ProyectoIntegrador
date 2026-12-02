@@ -272,11 +272,11 @@ MonoBehaviour:
   borde: {fileID: 138437177}
   relleno: {fileID: 653896896}
   colorTexto: {r: 0.95, g: 0.95, b: 0.97, a: 1}
-  colorTextoResaltado: {r: 1, g: 0.85, b: 0.4, a: 1}
-  colorBorde: {r: 1, g: 0.82, b: 0.35, a: 0.6}
-  colorBordeResaltado: {r: 1, g: 0.9, b: 0.5, a: 1}
+  colorTextoResaltado: {r: 0.86, g: 0.86, b: 0.89, a: 1}
+  colorBorde: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
+  colorBordeResaltado: {r: 0.8, g: 0.8, b: 0.84, a: 0.75}
   colorRelleno: {r: 0.03, g: 0.03, b: 0.06, a: 0.78}
-  colorRellenoResaltado: {r: 0.28, g: 0.2, b: 0.04, a: 0.9}
+  colorRellenoResaltado: {r: 0.17, g: 0.17, b: 0.19, a: 0.9}
   escalaResaltado: 1.08
   velocidad: 12
 --- !u!114 &138437175
@@ -363,7 +363,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.35, a: 0.6}
+  m_Color: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -792,11 +792,11 @@ MonoBehaviour:
   borde: {fileID: 474714926}
   relleno: {fileID: 1607300493}
   colorTexto: {r: 0.95, g: 0.95, b: 0.97, a: 1}
-  colorTextoResaltado: {r: 1, g: 0.85, b: 0.4, a: 1}
-  colorBorde: {r: 1, g: 0.82, b: 0.35, a: 0.6}
-  colorBordeResaltado: {r: 1, g: 0.9, b: 0.5, a: 1}
+  colorTextoResaltado: {r: 0.86, g: 0.86, b: 0.89, a: 1}
+  colorBorde: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
+  colorBordeResaltado: {r: 0.8, g: 0.8, b: 0.84, a: 0.75}
   colorRelleno: {r: 0.03, g: 0.03, b: 0.06, a: 0.78}
-  colorRellenoResaltado: {r: 0.28, g: 0.2, b: 0.04, a: 0.9}
+  colorRellenoResaltado: {r: 0.17, g: 0.17, b: 0.19, a: 0.9}
   escalaResaltado: 1.08
   velocidad: 12
 --- !u!114 &474714924
@@ -883,7 +883,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.35, a: 0.6}
+  m_Color: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1176,11 +1176,11 @@ MonoBehaviour:
   borde: {fileID: 689986261}
   relleno: {fileID: 731386869}
   colorTexto: {r: 0.95, g: 0.95, b: 0.97, a: 1}
-  colorTextoResaltado: {r: 1, g: 0.85, b: 0.4, a: 1}
-  colorBorde: {r: 1, g: 0.82, b: 0.35, a: 0.6}
-  colorBordeResaltado: {r: 1, g: 0.9, b: 0.5, a: 1}
+  colorTextoResaltado: {r: 0.86, g: 0.86, b: 0.89, a: 1}
+  colorBorde: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
+  colorBordeResaltado: {r: 0.8, g: 0.8, b: 0.84, a: 0.75}
   colorRelleno: {r: 0.03, g: 0.03, b: 0.06, a: 0.78}
-  colorRellenoResaltado: {r: 0.28, g: 0.2, b: 0.04, a: 0.9}
+  colorRellenoResaltado: {r: 0.17, g: 0.17, b: 0.19, a: 0.9}
   escalaResaltado: 1.08
   velocidad: 12
 --- !u!114 &689986259
@@ -1267,7 +1267,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.35, a: 0.6}
+  m_Color: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1557,11 +1557,11 @@ MonoBehaviour:
   borde: {fileID: 863804874}
   relleno: {fileID: 1477133864}
   colorTexto: {r: 0.95, g: 0.95, b: 0.97, a: 1}
-  colorTextoResaltado: {r: 1, g: 0.85, b: 0.4, a: 1}
-  colorBorde: {r: 1, g: 0.82, b: 0.35, a: 0.6}
-  colorBordeResaltado: {r: 1, g: 0.9, b: 0.5, a: 1}
+  colorTextoResaltado: {r: 0.86, g: 0.86, b: 0.89, a: 1}
+  colorBorde: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
+  colorBordeResaltado: {r: 0.8, g: 0.8, b: 0.84, a: 0.75}
   colorRelleno: {r: 0.03, g: 0.03, b: 0.06, a: 0.78}
-  colorRellenoResaltado: {r: 0.28, g: 0.2, b: 0.04, a: 0.9}
+  colorRellenoResaltado: {r: 0.17, g: 0.17, b: 0.19, a: 0.9}
   escalaResaltado: 1.08
   velocidad: 12
 --- !u!114 &863804872
@@ -1648,7 +1648,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.35, a: 0.6}
+  m_Color: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1731,11 +1731,11 @@ MonoBehaviour:
   borde: {fileID: 908818339}
   relleno: {fileID: 1653945132}
   colorTexto: {r: 0.95, g: 0.95, b: 0.97, a: 1}
-  colorTextoResaltado: {r: 1, g: 0.85, b: 0.4, a: 1}
-  colorBorde: {r: 1, g: 0.82, b: 0.35, a: 0.6}
-  colorBordeResaltado: {r: 1, g: 0.9, b: 0.5, a: 1}
+  colorTextoResaltado: {r: 0.86, g: 0.86, b: 0.89, a: 1}
+  colorBorde: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
+  colorBordeResaltado: {r: 0.8, g: 0.8, b: 0.84, a: 0.75}
   colorRelleno: {r: 0.03, g: 0.03, b: 0.06, a: 0.78}
-  colorRellenoResaltado: {r: 0.28, g: 0.2, b: 0.04, a: 0.9}
+  colorRellenoResaltado: {r: 0.17, g: 0.17, b: 0.19, a: 0.9}
   escalaResaltado: 1.08
   velocidad: 12
 --- !u!114 &908818337
@@ -1822,7 +1822,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.35, a: 0.6}
+  m_Color: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2184,11 +2184,11 @@ MonoBehaviour:
   borde: {fileID: 989535317}
   relleno: {fileID: 343413334}
   colorTexto: {r: 0.95, g: 0.95, b: 0.97, a: 1}
-  colorTextoResaltado: {r: 1, g: 0.85, b: 0.4, a: 1}
-  colorBorde: {r: 1, g: 0.82, b: 0.35, a: 0.6}
-  colorBordeResaltado: {r: 1, g: 0.9, b: 0.5, a: 1}
+  colorTextoResaltado: {r: 0.86, g: 0.86, b: 0.89, a: 1}
+  colorBorde: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
+  colorBordeResaltado: {r: 0.8, g: 0.8, b: 0.84, a: 0.75}
   colorRelleno: {r: 0.03, g: 0.03, b: 0.06, a: 0.78}
-  colorRellenoResaltado: {r: 0.28, g: 0.2, b: 0.04, a: 0.9}
+  colorRellenoResaltado: {r: 0.17, g: 0.17, b: 0.19, a: 0.9}
   escalaResaltado: 1.08
   velocidad: 12
 --- !u!114 &989535315
@@ -2275,7 +2275,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.35, a: 0.6}
+  m_Color: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4244,7 +4244,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.35, a: 1}
+  m_Color: {r: 0.7, g: 0.7, b: 0.73, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4415,7 +4415,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.35, a: 1}
+  m_Color: {r: 0.7, g: 0.7, b: 0.73, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4508,7 +4508,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.35, a: 0.6}
+  m_Color: {r: 0.66, g: 0.66, b: 0.69, a: 0.4}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

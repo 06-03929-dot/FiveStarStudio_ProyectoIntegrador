@@ -1,0 +1,149 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+// Progreso del nivel: al hacer 100 % de daño a los enemigos aparece la llave de hueso. Con la llave,
+// llegar al fondo del lado derecho del mapa lleva al siguiente nivel (con su pantalla de carga).
+[RequireComponent(typeof(MurtherController))]
+public class ProgresoDelNivel : MonoBehaviour
+{
+    public float danioParaLlave = 100f;
+    public float margenSalida = 2.4f;         // metros antes del borde derecho del fondo
+    public float distanciaAparicion = 4.5f;   // la llave cae por delante de Murther
+
+    public bool TieneLlave { get; private set; }
+    public bool LlaveSuelta { get; private set; }
+
+    MurtherController control;
+    FrascoDeTinta frasco;
+    SpriteRenderer fondo;
+    Text aviso, indicador;
+    float avisoHasta, ultimoAvisoSinLlave = -99f;
+    bool cambiando;
+    int nivel = 1;
+    PiedraEspejo piedras;
+
+    void Start()
+    {
+        control = GetComponent<MurtherController>();
+        frasco = GetComponent<FrascoDeTinta>();
+        var go = GameObject.Find("Fondo");
+        if (go != null) fondo = go.GetComponent<SpriteRenderer>();
+        CrearTextos();
+        string actual = SceneManager.GetActiveScene().name;
+        if (actual.StartsWith("Nivel") && int.TryParse(actual.Substring(5), out int n)) nivel = n;
+        if (nivel == 1) PiedraEspejo.Reiniciar();      // partida nueva
+        piedras = PiedraEspejo.Crear();
+    }
+
+    void Update()
+    {
+        if (cambiando) return;
+        if (!LlaveSuelta && !TieneLlave && frasco != null && frasco.DanioHecho >= danioParaLlave) SoltarLlave();
+
+        if (aviso != null)
+        {
+            var c = aviso.color;
+            c.a = Mathf.Clamp01((avisoHasta - Time.unscaledTime) / 0.6f);
+            aviso.color = c;
+        }
+
+        if (fondo != null && control.enabled && transform.position.x >= fondo.bounds.max.x - margenSalida)
+        {
+            if (TieneLlave && !PiedraEspejo.Ocupada) Avanzar();
+            else if (!TieneLlave && Time.unscaledTime - ultimoAvisoSinLlave > 6f)
+            {
+                ultimoAvisoSinLlave = Time.unscaledTime;
+                Mostrar(LlaveSuelta ? "Recoge la llave para pasar" : "Necesitas la llave: derrota enemigos", 3f);
+            }
+        }
+    }
+
+    void SoltarLlave()
+    {
+        LlaveSuelta = true;
+        // Al lado de la última columna (la más a la derecha), no encima de ella; sin columnas, hacia el fondo derecho.
+        float x;
+        var columnas = FindObjectsByType<ColumnaTrampa>(FindObjectsSortMode.None);
+        if (columnas.Length > 0)
+        {
+            float maxX = float.MinValue;
+            foreach (var c in columnas) maxX = Mathf.Max(maxX, c.transform.position.x);
+            x = maxX + 3.2f;
+        }
+        else x = fondo != null ? Mathf.Lerp(fondo.bounds.min.x, fondo.bounds.max.x, 0.65f) : transform.position.x + 6f;
+        if (fondo != null) x = Mathf.Min(x, fondo.bounds.max.x - margenSalida - 1.2f);   // que no pase de nivel sin querer
+        var llave = new GameObject("Llave de hueso").AddComponent<LlaveDeHueso>();
+        llave.Iniciar(new Vector3(x, 0.95f + 1.4f, -0.4f), this);      // entra un poco más arriba y baja despacio
+        Mostrar("¡Apareció la llave!", 3f);
+    }
+
+    public void Recoger()
+    {
+        TieneLlave = true;
+        LlaveSuelta = false;
+        // Los enemigos de este nivel desaparecen y ya no salen más.
+        foreach (var g in FindObjectsByType<GeneradorCorredores>(FindObjectsSortMode.None)) g.enabled = false;
+        foreach (var e in FindObjectsByType<EnemigoCorredor>(FindObjectsSortMode.None)) e.Desaparecer();
+        if (piedras != null) piedras.Otorgar(nivel);     // terminar el nivel da la piedra de este nivel
+        if (indicador != null) indicador.gameObject.SetActive(true);
+        Mostrar("Tienes la llave. Ve al fondo, a la derecha", 4.5f);
+    }
+
+    void Avanzar()
+    {
+        cambiando = true;
+        string siguiente = nivel < 3 ? "Controles_Nivel" + (nivel + 1) : "MenuPrincipal";
+        control.enabled = false;
+        GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
+        FlujoFader.Instancia.IrAEscena(siguiente);
+    }
+
+    void Mostrar(string texto, float segundos)
+    {
+        if (aviso == null) return;
+        aviso.text = texto;
+        avisoHasta = Time.unscaledTime + segundos;
+    }
+
+    // Mensaje arriba al centro e indicador de llave debajo del frasco de tinta.
+    void CrearTextos()
+    {
+        var lienzo = new GameObject("HUD Progreso", typeof(Canvas), typeof(CanvasScaler));
+        var canvas = lienzo.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        var escala = lienzo.GetComponent<CanvasScaler>();
+        escala.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        escala.referenceResolution = new Vector2(1920f, 1080f);
+        escala.matchWidthOrHeight = 1f;
+
+        aviso = NuevoTexto(lienzo.transform, "Aviso", 46, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(1500f, 70f));
+        aviso.color = new Color(0.93f, 0.9f, 0.84f, 0f);
+        indicador = NuevoTexto(lienzo.transform, "Llave", 40, TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(-30f, -214f), new Vector2(330f, 52f));
+        indicador.text = "LLAVE";
+        indicador.color = new Color(0.93f, 0.9f, 0.78f);
+        indicador.gameObject.SetActive(false);
+    }
+
+    static Text NuevoTexto(Transform padre, string nombre, int tamano, TextAnchor alineacion, Vector2 ancla, Vector2 pos, Vector2 tam)
+    {
+        var go = new GameObject(nombre, typeof(RectTransform), typeof(Text), typeof(Outline));
+        go.transform.SetParent(padre, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = ancla;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = tam;
+        var t = go.GetComponent<Text>();
+        t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        t.fontSize = tamano;
+        t.fontStyle = FontStyle.Bold;
+        t.alignment = alineacion;
+        t.raycastTarget = false;
+        var borde = go.GetComponent<Outline>();
+        borde.effectColor = Color.black;
+        borde.effectDistance = new Vector2(3f, -3f);
+        return t;
+    }
+}

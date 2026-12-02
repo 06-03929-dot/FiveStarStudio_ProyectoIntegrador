@@ -12,6 +12,7 @@ public class MurtherController : MonoBehaviour
 {
     [Header("Movimiento")]
     public float velocidad = 8.5f;
+    public float esperaParaCorrer = 0.9f;  // hay que mantener el avance este tiempo para correr
     public float aceleracion = 85f;
     public float aceleracionAire = 55f;
     public float frenado = 95f;
@@ -27,12 +28,13 @@ public class MurtherController : MonoBehaviour
 
     [Header("Modelo")]
     public Transform visual;
-    public Animator animator;              // estados Idle / Salto (parámetro bool "Aire")
+    public Animator animator;              // estados Idle / Run / Salto / Puno / PunoAlt
     public GameObject modeloIdle;
     public GameObject modeloSalto;
     public Transform cabezaIdle;
     public Transform cabezaSalto;
     public float giroBase = 0f;            // ajuste manual extra (el giro se calibra solo con los ojos)
+    [Range(0f, 60f)] public float giroHaciaCamara = 35f;  // 0 = perfil estricto; 35 = vista de 3/4 (se ve la cara)
     public float velocidadGiro = 900f;     // grados por segundo
 
     [Header("Doble salto: sube la cabeza y el cuerpo la alcanza")]
@@ -44,6 +46,7 @@ public class MurtherController : MonoBehaviour
     public event Action Aterrizo;
 
     public bool EnSuelo { get; private set; }
+    public bool Corriendo => tiempoAvanzando >= esperaParaCorrer;
     public float Direccion { get; private set; } = 1f;
     public float VelocidadX => rb.linearVelocity.x;
 
@@ -52,14 +55,15 @@ public class MurtherController : MonoBehaviour
     readonly RaycastHit2D[] impactos = new RaycastHit2D[8];
     ContactFilter2D filtro;
 
-    float entradaH, bufferT, coyoteT, efectoT = 99f, yawModelo;
+    float entradaH, bufferT, coyoteT, efectoT = 99f, yawModelo, tiempoAvanzando;
     int saltosUsados;
     bool cortarSalto, usaPoseSalto;
-    Vector3 cabezaPosAplicada, cabezaOffsetAplicado;
+    Vector3 cabezaPosAplicada, cabezaOffsetAplicado, escalaVisual = Vector3.one;
     Transform cabezaActiva;
 
     void Awake()
     {
+        if (visual != null) escalaVisual = visual.localScale;
         rb = GetComponent<Rigidbody2D>();
         col = GetComponent<CapsuleCollider2D>();
         rb.freezeRotation = true;
@@ -105,6 +109,10 @@ public class MurtherController : MonoBehaviour
         AplicarGiro(true);
     }
 
+    // El cuerpo se inclina al golpear (grados hacia delante; negativo = toma impulso hacia atrás).
+    [HideInInspector] public float inclinacion;
+    Quaternion rotacionBase = Quaternion.identity;
+
     // Entrada externa (pruebas automáticas o un control físico): sustituye al teclado/mando.
     [HideInInspector] public bool usarEntradaExterna;
     [HideInInspector] public float entradaExterna;
@@ -114,13 +122,47 @@ public class MurtherController : MonoBehaviour
     {
         entradaH = usarEntradaExterna ? entradaExterna : LeerHorizontal();
         if (Mathf.Abs(entradaH) > 0.1f) Direccion = Mathf.Sign(entradaH);
+        tiempoAvanzando = Mathf.Abs(entradaH) > 0.1f ? tiempoAvanzando + Time.deltaTime : 0f;
 
         if (SaltoPresionado()) bufferT = tiempoBuffer;
         if (SaltoSoltado()) cortarSalto = true;
 
         ActualizarModelo();
         AplicarGiro(false);
+        ActualizarLuzTinta();
         efectoT += Time.deltaTime;
+    }
+
+    // Luz de personaje para el shader "Five Star/Murther Tinta": gira con Murther, así la cara queda
+    // iluminada y el costado en sombra (con trama) mirando a cualquiera de los dos lados. Con una luz
+    // fija del mundo eso no es posible: hacia un lado la cara quedaría en sombra.
+    [Header("Luz del shader de tinta (frente, arriba, hacia la cámara)")]
+    public Vector3 luzTinta = new Vector3(0.75f, 0.6f, 0.3f);
+    // Color de esa luz: el mismo tono que la luz que Murther lleva consigo y que ilumina el muro a su
+    // alrededor, para que él y el escenario estén bajo la misma luz. Intensidad 0 = luz principal.
+    public Color colorLuzTinta = new Color(1f, 0.92f, 0.82f);
+    public float intensidadLuzTinta = 1f;
+    static readonly int idLuzTinta = Shader.PropertyToID("_LuzTintaDir");
+    static readonly int idColorLuzTinta = Shader.PropertyToID("_LuzTintaColor");
+
+    void ActualizarLuzTinta()
+    {
+        if (visual == null) return;
+        // Hacia dónde apunta la cara ahora mismo (incluye el giro en curso al voltear).
+        float yaw = rotacionBase.eulerAngles.y - yawModelo - giroBase;
+        Vector3 frente = transform.rotation * (Quaternion.Euler(0f, yaw, 0f) * Vector3.right);
+        Vector3 dir = frente * luzTinta.x + Vector3.up * luzTinta.y + Vector3.back * luzTinta.z;
+        dir.Normalize();
+        Shader.SetGlobalVector(idLuzTinta, new Vector4(dir.x, dir.y, dir.z, 1f));
+        // Las luces llegan al shader en espacio lineal (color.linear × intensidad): igual aquí.
+        Color c = colorLuzTinta.linear * intensidadLuzTinta;
+        Shader.SetGlobalVector(idColorLuzTinta, intensidadLuzTinta > 0f ? new Vector4(c.r, c.g, c.b, 1f) : Vector4.zero);
+    }
+
+    void OnDisable()
+    {
+        Shader.SetGlobalVector(idLuzTinta, Vector4.zero);
+        Shader.SetGlobalVector(idColorLuzTinta, Vector4.zero);
     }
 
     void FixedUpdate()
@@ -162,6 +204,7 @@ public class MurtherController : MonoBehaviour
                 bufferT = 0f;
                 cortarSalto = false;
                 efectoT = 0f;
+                if (animator != null) animator.Play("Salto", 0, 0f);
                 Salto?.Invoke(TipoSalto.Doble);
             }
         }
@@ -226,7 +269,12 @@ public class MurtherController : MonoBehaviour
 
     void ActualizarModelo()
     {
-        if (animator != null) animator.SetBool("Aire", !EnSuelo);
+        if (animator != null)
+        {
+            animator.SetBool("Aire", !EnSuelo);
+            // "Run" solo al mantener el avance; un toque corto o estar quieto deja el reposo.
+            animator.SetFloat("Velocidad", Corriendo ? Mathf.Abs(rb.linearVelocity.x) : 0f);
+        }
         if (modeloIdle == null || modeloSalto == null) return;
         bool aire = !EnSuelo;
         if (aire == usaPoseSalto) return;
@@ -238,10 +286,15 @@ public class MurtherController : MonoBehaviour
     void AplicarGiro(bool inmediato)
     {
         if (visual == null) return;
-        var destino = Quaternion.Euler(0f, yawModelo + (Direccion > 0f ? 0f : 180f) + giroBase, 0f);
-        visual.localRotation = inmediato
+        // giroHaciaCamara gira la cara hacia el jugador hacia los dos lados (de perfil estricto el casco
+        // se veía como un rectángulo blanco sin ojos ni dientes). Al voltear pasa por el frente.
+        float yaw = Direccion > 0f ? giroHaciaCamara : 180f - giroHaciaCamara;
+        var destino = Quaternion.Euler(0f, yawModelo + yaw + giroBase, 0f);
+        rotacionBase = inmediato
             ? destino
-            : Quaternion.RotateTowards(visual.localRotation, destino, velocidadGiro * Time.deltaTime);
+            : Quaternion.RotateTowards(rotacionBase, destino, velocidadGiro * Time.deltaTime);
+        // El giro de "Visual" es en torno a los pies; la inclinación es en el plano de la pantalla.
+        visual.localRotation = Quaternion.AngleAxis(-inclinacion * Direccion, Vector3.forward) * rotacionBase;
     }
 
     // Después de la animación: la cabeza sube, luego el cuerpo la retoma.
@@ -263,9 +316,9 @@ public class MurtherController : MonoBehaviour
         }
         else if (visual != null)
         {
-            // Sin hueso de cabeza: estirar el cuerpo hacia arriba desde los pies.
-            var e = visual.localScale;
-            visual.localScale = new Vector3(e.x, 1f + 0.3f * k, e.z);
+            // Sin hueso de cabeza: estirar el cuerpo hacia arriba desde los pies, respecto a la escala
+            // original de "Visual" (antes la Y se fijaba en 1 y se perdía cualquier escala que tuviera).
+            visual.localScale = new Vector3(escalaVisual.x, escalaVisual.y * (1f + 0.3f * k), escalaVisual.z);
         }
     }
 

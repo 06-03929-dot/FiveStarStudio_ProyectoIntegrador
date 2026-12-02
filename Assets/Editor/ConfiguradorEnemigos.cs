@@ -24,7 +24,7 @@ public static class ConfiguradorEnemigos
     static readonly Enemigo[] Enemigos =
     {
         new Enemigo { nombre = "Corredor", estados = new[] { "Derecha", "Izquierda" }, altura = 1.6f, capa = 5 },
-        new Enemigo { nombre = "Arquero",  estados = new[] { "Derecha", "Izquierda" }, altura = 2.0f, capa = 5 },
+        new Enemigo { nombre = "Arquero",  estados = new[] { "Derecha", "Izquierda" }, altura = 1.6f, capa = 5 },
         new Enemigo { nombre = "Wendigo",  estados = new[] { "Frontal", "Derecha", "Izquierda" }, altura = 3.6f, capa = 1 },
     };
 

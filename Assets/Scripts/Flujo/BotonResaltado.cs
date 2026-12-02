@@ -9,11 +9,11 @@ public class BotonResaltado : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     public Graphic borde;
     public Graphic relleno;
     public Color colorTexto = new Color(0.95f, 0.95f, 0.97f);
-    public Color colorTextoResaltado = new Color(1f, 0.85f, 0.4f);
-    public Color colorBorde = new Color(1f, 0.82f, 0.35f, 0.6f);
-    public Color colorBordeResaltado = new Color(1f, 0.9f, 0.5f, 1f);
+    public Color colorTextoResaltado = new Color(0.86f, 0.86f, 0.89f);
+    public Color colorBorde = new Color(0.66f, 0.66f, 0.69f, 0.4f);
+    public Color colorBordeResaltado = new Color(0.8f, 0.8f, 0.84f, 0.75f);
     public Color colorRelleno = new Color(0.03f, 0.03f, 0.06f, 0.78f);
-    public Color colorRellenoResaltado = new Color(0.28f, 0.2f, 0.04f, 0.9f);
+    public Color colorRellenoResaltado = new Color(0.17f, 0.17f, 0.19f, 0.9f);
     public float escalaResaltado = 1.08f;
     public float velocidad = 12f;
 
@@ -22,8 +22,20 @@ public class BotonResaltado : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     void OnEnable() { resaltado = false; Aplicar(1f); }
     void OnDisable() { Aplicar(1f); }
 
-    public void OnPointerEnter(PointerEventData e) { resaltado = true; }
-    public void OnPointerExit(PointerEventData e) { resaltado = false; }
+    // El ratón mueve la selección: así nunca quedan dos botones resaltados a la vez
+    // (uno elegido con el control o las flechas y otro bajo el cursor).
+    public void OnPointerEnter(PointerEventData e)
+    {
+        resaltado = true;
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(gameObject);
+    }
+
+    public void OnPointerExit(PointerEventData e)
+    {
+        resaltado = false;
+        if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject)
+            EventSystem.current.SetSelectedGameObject(null);
+    }
     public void OnSelect(BaseEventData e) { resaltado = true; }
     public void OnDeselect(BaseEventData e) { resaltado = false; }
 

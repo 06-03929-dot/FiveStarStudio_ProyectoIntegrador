@@ -1,0 +1,102 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using UnityEngine.Video;
+
+// Cinemática de derrota según lo que mató a Murther. Al terminar (o al saltarla con Esc, Start
+// o B) regresa a MenuPrincipal; al recargar las escenas, el progreso empieza de cero.
+public class GameOverControlador : MonoBehaviour
+{
+    public VideoClip videoCorredor;
+    public VideoClip videoColumna;
+    public float pausaAntes = 0.35f;
+    public float saltarDespuesDe = 1f;
+    public string escenaAlTerminar = "MenuPrincipal";
+
+    bool activo, terminado;
+
+    public void Mostrar(CausaMuerte causa)
+    {
+        if (activo) return;
+        activo = true;
+        Debug.Log("Game Over: " + causa + " (cinemática y regreso al menú)");
+        IntroLogos.SaltarIntro = true;      // regresa directo al menú (sin la intro de Five Star)
+        foreach (var g in FindObjectsByType<GeneradorCorredores>(FindObjectsSortMode.None)) g.enabled = false;
+        // Callar música, pasos y enemigos: la cinemática trae su propio audio.
+        foreach (var fuente in FindObjectsByType<AudioSource>(FindObjectsSortMode.None)) fuente.Stop();
+        foreach (var pasos in FindObjectsByType<MurtherAudio>(FindObjectsSortMode.None)) pasos.enabled = false;
+        foreach (var corredor in FindObjectsByType<EnemigoCorredor>(FindObjectsSortMode.None)) corredor.gameObject.SetActive(false);
+        StartCoroutine(Rutina(causa == CausaMuerte.Columna ? videoColumna : videoCorredor));
+    }
+
+    IEnumerator Rutina(VideoClip clip)
+    {
+        // Tiempo para ver cómo termina de borrarse la vida antes de la cinemática.
+        yield return new WaitForSecondsRealtime(Mathf.Max(pausaAntes, 1.1f));
+        if (clip == null)
+        {
+            Debug.LogError("GameOverControlador: falta asignar el video de Game Over.");
+            FlujoFader.Instancia.IrAEscena(escenaAlTerminar);
+            yield break;
+        }
+
+        var textura = new RenderTexture((int)clip.width, (int)clip.height, 0);
+        var video = gameObject.AddComponent<VideoPlayer>();
+        video.playOnAwake = false;
+        video.isLooping = false;
+        video.renderMode = VideoRenderMode.RenderTexture;
+        video.targetTexture = textura;
+        video.audioOutputMode = VideoAudioOutputMode.Direct;
+        video.clip = clip;
+        video.loopPointReached += _ => terminado = true;
+        video.Prepare();
+        for (float e = 0f; !video.isPrepared && e < 5f; e += Time.unscaledDeltaTime) yield return null;
+
+        FlujoFader.Instancia.Transicion(() => { CrearPantalla(textura); video.Play(); }, 0.4f);
+
+        float limite = (float)clip.length + 3f;
+        for (float t = 0f; !terminado && t < limite; t += Time.unscaledDeltaTime)
+        {
+            if (t > saltarDespuesDe && SaltarPresionado()) break;
+            yield return null;
+        }
+        FlujoFader.Instancia.IrAEscena(escenaAlTerminar);
+    }
+
+    void CrearPantalla(RenderTexture textura)
+    {
+        var lienzo = new GameObject("PantallaGameOver", typeof(Canvas));
+        var canvas = lienzo.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 4000;          // debajo del fundido a negro (5000)
+
+        var negro = new GameObject("Negro", typeof(RectTransform), typeof(Image));
+        Estirar(negro, lienzo.transform);
+        negro.GetComponent<Image>().color = Color.black;
+
+        var pantalla = new GameObject("Video", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+        Estirar(pantalla, lienzo.transform);
+        pantalla.GetComponent<RawImage>().texture = textura;
+        var ajuste = pantalla.GetComponent<AspectRatioFitter>();
+        ajuste.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+        ajuste.aspectRatio = (float)textura.width / textura.height;
+    }
+
+    static void Estirar(GameObject go, Transform padre)
+    {
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(padre, false);
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+    }
+
+    static bool SaltarPresionado()
+    {
+        var k = Keyboard.current;
+        var g = Gamepad.current;
+        return (k != null && k.escapeKey.wasPressedThisFrame)
+            || (g != null && (g.startButton.wasPressedThisFrame || g.buttonEast.wasPressedThisFrame));
+    }
+}
