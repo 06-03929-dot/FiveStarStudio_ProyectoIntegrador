@@ -149,7 +149,11 @@ public class MurtherController : MonoBehaviour
     {
         if (visual == null) return;
         // Hacia dónde apunta la cara ahora mismo (incluye el giro en curso al voltear).
+<<<<<<< HEAD
         float yaw = rotacionBase.eulerAngles.y - yawModelo - giroBase;
+=======
+        float yaw = visual.localEulerAngles.y - yawModelo - giroBase;
+>>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
         Vector3 frente = transform.rotation * (Quaternion.Euler(0f, yaw, 0f) * Vector3.right);
         Vector3 dir = frente * luzTinta.x + Vector3.up * luzTinta.y + Vector3.back * luzTinta.z;
         dir.Normalize();
@@ -290,7 +294,11 @@ public class MurtherController : MonoBehaviour
         // se veía como un rectángulo blanco sin ojos ni dientes). Al voltear pasa por el frente.
         float yaw = Direccion > 0f ? giroHaciaCamara : 180f - giroHaciaCamara;
         var destino = Quaternion.Euler(0f, yawModelo + yaw + giroBase, 0f);
+<<<<<<< HEAD
         rotacionBase = inmediato
+=======
+        visual.localRotation = inmediato
+>>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
             ? destino
             : Quaternion.RotateTowards(rotacionBase, destino, velocidadGiro * Time.deltaTime);
         // El giro de "Visual" es en torno a los pies; la inclinación es en el plano de la pantalla.

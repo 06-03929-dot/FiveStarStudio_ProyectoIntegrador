@@ -39,11 +39,14 @@ Shader "Five Star/Murther Tinta"
         _ColorBrillo("Color", Color) = (1, 1, 1, 1)
         _TamBrillo("Tamano (0 = sin brillo)", Range(0, 0.3)) = 0
 
+<<<<<<< HEAD
         [Header(Luz propia (para el escenario))]
         [Toggle] _LuzPropia("Usar luz propia en vez de la de Murther", Float) = 0
         _DirLuzPropia("Direccion de la luz propia", Vector) = (-0.45, 0.6, -0.65, 0)
         _ColorLuzPropia("Color de la luz propia", Color) = (1, 0.94, 0.86, 1)
 
+=======
+>>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
         [Header(Contorno)]
         _ColorContorno("Color (tambien el de la trama)", Color) = (0.02, 0.02, 0.03, 1)
         _GrosorContorno("Grosor en metros (0 = sin contorno)", Range(0, 0.08)) = 0.025
@@ -74,9 +77,12 @@ Shader "Five Star/Murther Tinta"
             half _Contraluz;
             half4 _ColorContorno;
             float _GrosorContorno;
+<<<<<<< HEAD
             half _LuzPropia;
             float4 _DirLuzPropia;
             half4 _ColorLuzPropia;
+=======
+>>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
         CBUFFER_END
 
         struct Attributes
@@ -153,6 +159,7 @@ Shader "Five Star/Murther Tinta"
                 Light luzP = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 if (_LuzTintaDir.w > 0.5) luzP.direction = normalize(_LuzTintaDir.xyz);
                 if (_LuzTintaColor.w > 0.5) luzP.color = _LuzTintaColor.rgb;
+<<<<<<< HEAD
                 // Piezas del escenario (columnas): luz fija, que no gira cuando Murther voltea.
                 if (_LuzPropia > 0.5)
                 {
@@ -160,6 +167,8 @@ Shader "Five Star/Murther Tinta"
                     luzP.color = _ColorLuzPropia.rgb;
                     luzP.shadowAttenuation = 1.0h;
                 }
+=======
+>>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
 
                 // Bandas: medio Lambert con un corte casi duro, como el sombreado posterizado del fondo.
                 half medio = dot(n, luzP.direction) * 0.5h + 0.5h;
