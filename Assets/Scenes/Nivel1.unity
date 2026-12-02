@@ -155,10 +155,7 @@ MonoBehaviour:
   maximoVivos: 4
   profundidadZ: 0.5
   materialSprite: {fileID: 2100000, guid: 0322551ae8ddf4609abc6b5cee54463a, type: 2}
-<<<<<<< HEAD
   escala: 2.2965226
-=======
->>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
 --- !u!4 &262927488
 Transform:
   m_ObjectHideFlags: 0
@@ -174,7 +171,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-<<<<<<< HEAD
 --- !u!1 &375479833
 GameObject:
   m_ObjectHideFlags: 0
@@ -207,8 +203,6 @@ Transform:
   - {fileID: 1597676514}
   m_Father: {fileID: 1664072710}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-=======
->>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
 --- !u!1 &446262340
 GameObject:
   m_ObjectHideFlags: 0
@@ -1202,11 +1196,8 @@ MonoBehaviour:
   usarEntradaExterna: 0
   entradaExterna: 0
   luzTinta: {x: 0.75, y: 0.6, z: 0.3}
-<<<<<<< HEAD
   colorLuzTinta: {r: 1, g: 0.92, b: 0.82, a: 1}
   intensidadLuzTinta: 1
-=======
->>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
 --- !u!70 &1147910377
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -1864,7 +1855,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-<<<<<<< HEAD
 --- !u!1 &1664072706
 GameObject:
   m_ObjectHideFlags: 0
@@ -2277,8 +2267,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1708264751}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-=======
->>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
 --- !u!1 &1797057649
 GameObject:
   m_ObjectHideFlags: 0
@@ -2328,7 +2316,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-<<<<<<< HEAD
 --- !u!1 &1952969022
 GameObject:
   m_ObjectHideFlags: 0
@@ -2439,8 +2426,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 3950c90bf041e844092f6eed12de91d8, type: 3}
   m_PrefabInstance: {fileID: 2125222600}
   m_PrefabAsset: {fileID: 0}
-=======
->>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
 --- !u!1 &2140985180
 GameObject:
   m_ObjectHideFlags: 0
@@ -2534,9 +2519,6 @@ SceneRoots:
   - {fileID: 1797057651}
   - {fileID: 603565399}
   - {fileID: 1111479388}
-<<<<<<< HEAD
   - {fileID: 1733667844}
   - {fileID: 1664072710}
   - {fileID: 1708264751}
-=======
->>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755

@@ -1,17 +1,13 @@
 fileFormatVersion: 2
-<<<<<<<< HEAD:Assets/Resources/Piedra/corredor.png.meta
 guid: 5cfb3e12a03f5c44ba72e052937cb37d
-========
-guid: 561a90c00aa41490e8d0a33d1b8a9b2a
->>>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755:Assets/Fondos/Normales/Columnas_del_vacio_nivel_1_Normal.png.meta
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 1
-    sRGBTexture: 0
+    enableMipMap: 0
+    sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
     borderMipMap: 0
@@ -38,17 +34,13 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 2
+    filterMode: 1
     aniso: 1
     mipBias: 0
     wrapU: 1
     wrapV: 1
     wrapW: 1
-<<<<<<<< HEAD:Assets/Resources/Piedra/corredor.png.meta
   nPOTScale: 0
-========
-  nPOTScale: 1
->>>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755:Assets/Fondos/Normales/Columnas_del_vacio_nivel_1_Normal.png.meta
   lightmap: 0
   compressionQuality: 50
   spriteMode: 0
@@ -60,13 +52,9 @@ TextureImporter:
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
-  alphaIsTransparency: 0
+  alphaIsTransparency: 1
   spriteTessellationDetail: -1
-<<<<<<<< HEAD:Assets/Resources/Piedra/corredor.png.meta
   textureType: 0
-========
-  textureType: 1
->>>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755:Assets/Fondos/Normales/Columnas_del_vacio_nivel_1_Normal.png.meta
   textureShape: 1
   singleChannelComponent: 0
   flipbookRows: 1
@@ -84,7 +72,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 2
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -105,48 +93,6 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-<<<<<<<< HEAD:Assets/Resources/Piedra/corredor.png.meta
-========
-  - serializedVersion: 4
-    buildTarget: Android
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WebGL
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: iOS
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
->>>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755:Assets/Fondos/Normales/Columnas_del_vacio_nivel_1_Normal.png.meta
   spriteSheet:
     serializedVersion: 2
     sprites: []

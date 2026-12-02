@@ -11,20 +11,13 @@ using UnityEngine;
 public class NormalesSuavesContorno : AssetPostprocessor
 {
     const string Carpeta = "Assets/Murther/Modelos/";
-<<<<<<< HEAD
     const string CarpetaColumna = "Assets/Fondos/columna nivel 1/";
-=======
->>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
 
     public override uint GetVersion() { return 1; }
 
     void OnPostprocessModel(GameObject raiz)
     {
-<<<<<<< HEAD
         if (!assetPath.StartsWith(Carpeta) && !assetPath.StartsWith(CarpetaColumna)) return;
-=======
-        if (!assetPath.StartsWith(Carpeta)) return;
->>>>>>> 9df3e86d9f47b3e1d215ba669e4784007a3cd755
         foreach (var smr in raiz.GetComponentsInChildren<SkinnedMeshRenderer>(true)) Suavizar(smr.sharedMesh);
         foreach (var mf in raiz.GetComponentsInChildren<MeshFilter>(true)) Suavizar(mf.sharedMesh);
     }
