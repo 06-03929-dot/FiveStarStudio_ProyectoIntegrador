@@ -1,0 +1,19 @@
+LLAVE DE HUESO - FBX PARA MAYA
+
+1. Descomprime esta carpeta completa (el FBX y las imágenes .png deben quedar juntos).
+2. En Maya: File > Import > Llave_Hueso.fbx (o arrástralo al viewport).
+3. Presiona 6 para ver las texturas y dale Play a la línea de tiempo.
+
+Qué trae:
+- Llave_Hueso
+    Llave           las 12 piezas (Ovalo, Moldura, Argolla, Muralla, Frasco, Tapon, Varilla,
+                    Tinta_D, Tinta_I, Cana, Estrias, Paleta)
+    Piedras_Llave   Piedra_Puerta, Piedra_Gota y Piedra_Argolla, cada una con su pivote en el centro
+                    y su superficie Piedra_X_Reflejo (invisible en Maya; en Unity ahí se ve el reflejo)
+- Materiales: Hueso y PiedraEspejo con su color y normal map. Rugosidad y metal de las piedras
+  vienen como imágenes aparte (llave_piedras_rugosidad.png y llave_piedras_metal.png) por si armas
+  un aiStandardSurface.
+- Animación "Ritual", 24 fps, cuadros 0 a 386 (16 s): las piedras flotan, vuelan en curva, dudan
+  frente a su hueco y se encajan (puerta, gota y argolla); al final la llave sube y da una vuelta.
+  Son keyframes normales: puedes ajustarlos en el Graph Editor.
+- Medidas en centímetros: la llave mide 12 cm de alto.

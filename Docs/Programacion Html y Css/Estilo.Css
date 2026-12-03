@@ -1,0 +1,95 @@
+/* Estilo general */
+body{
+    font-family: Georgia, serif;
+    margin: 20px;
+}
+
+/* Título principal */
+h1{
+    color: teal;
+    font-size: 45px;
+}
+
+/* Subtítulo */
+h2{
+    color: blue;
+    font-size: 40px;
+}
+
+/* Enlace del segundo párrafo */
+body > p + h2 + p a{
+    color: red;
+}
+
+/* Texto en cursiva dentro del enlace */
+body > p + h2 + p a em{
+    color: blue;
+    font-style: italic;
+}
+
+/* Segunda etiqueta de enlace */
+body > a{
+    color: purple;
+}
+
+/* Tabla */
+table{
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th, td{
+    border: 1px solid black;
+    padding: 8px;
+}
+
+/* Título de la tabla */
+caption{
+    color: blue;
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+/* Encabezados superior e inferior */
+thead th,
+tfoot th{
+    color: orange;
+}
+
+/* Títulos de filas */
+tbody th{
+    color: orange;
+}
+
+/* Primera columna del cuerpo */
+tbody td:first-of-type{
+    color: green;
+}
+
+/* Segunda columna del cuerpo */
+tbody td:last-of-type{
+    color: green;
+}
+
+/* Texto en cursiva dentro de la tabla */
+table em{
+    color: green;
+    font-style: italic;
+}
+
+/* Texto en negrita dentro de la tabla */
+table strong{
+    color: orange;
+}
+
+/* Párrafos del div */
+div p{
+    color: olive;
+}
+
+/* Segundo párrafo del div */
+div p:nth-child(2){
+    color: fuchsia;
+}
+
+/* Enlace del ú
