@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Daño de los puñetazos de Murther. Las animaciones son las de Puñetazo.fbx y PuñetazoAlternado.fbx,
-// tal cual vienen; este componente solo decide a qué enemigos les llega el golpe: a los Corredores que
-// Murther tiene enfrente, una vez por golpe (5 % cada uno).
+// tal cual vienen; este componente solo decide a qué enemigos les llega el golpe: a los Corredores y
+// Arqueros que Murther tiene enfrente, una vez por golpe (5 % cada uno).
 [RequireComponent(typeof(MurtherController))]
 public class GolpeDeMurther : MonoBehaviour
 {
@@ -15,7 +15,7 @@ public class GolpeDeMurther : MonoBehaviour
     MurtherController control;
     float t = 99f, direccion = 1f;
     float desde, hasta;
-    readonly HashSet<EnemigoCorredor> golpeados = new HashSet<EnemigoCorredor>();
+    readonly HashSet<IEnemigoGolpeable> golpeados = new HashSet<IEnemigoGolpeable>();
 
     void Awake() { control = GetComponent<MurtherController>(); }
 
@@ -38,17 +38,20 @@ public class GolpeDeMurther : MonoBehaviour
 
     void Golpear()
     {
-        foreach (var enemigo in FindObjectsByType<EnemigoCorredor>(FindObjectsSortMode.None))
-        {
-            if (golpeados.Contains(enemigo) || enemigo.Muerto) continue;
-            Vector3 d = enemigo.transform.position - transform.position;
-            float delante = d.x * direccion;
-            if (delante < -0.6f || delante > alcance || Mathf.Abs(d.y) > 2.2f) continue;
-            golpeados.Add(enemigo);
-            float hecho = Mathf.Min(danio, enemigo.Vida);
-            enemigo.RecibirDanio(danio, direccion);
-            var frasco = GetComponent<FrascoDeTinta>();
-            if (frasco != null) frasco.Ganar(hecho);       // el daño hecho llena el frasco de tinta
-        }
+        foreach (var corredor in FindObjectsByType<EnemigoCorredor>(FindObjectsSortMode.None)) Intentar(corredor);
+        foreach (var arquero in FindObjectsByType<EnemigoArquero>(FindObjectsSortMode.None)) Intentar(arquero);
+    }
+
+    void Intentar(IEnemigoGolpeable enemigo)
+    {
+        if (golpeados.Contains(enemigo) || enemigo.Muerto) return;
+        Vector3 d = enemigo.transform.position - transform.position;
+        float delante = d.x * direccion;
+        if (delante < -0.6f || delante > alcance || Mathf.Abs(d.y) > enemigo.ToleranciaVertical) return;
+        golpeados.Add(enemigo);
+        float hecho = Mathf.Min(danio, enemigo.Vida);
+        enemigo.RecibirDanio(danio, direccion);
+        var frasco = GetComponent<FrascoDeTinta>();
+        if (frasco != null) frasco.Ganar(hecho);       // el daño hecho llena el frasco de tinta
     }
 }

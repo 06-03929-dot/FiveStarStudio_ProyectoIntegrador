@@ -12,12 +12,13 @@ public class NormalesSuavesContorno : AssetPostprocessor
 {
     const string Carpeta = "Assets/Murther/Modelos/";
     const string CarpetaColumna = "Assets/Fondos/columna nivel 1/";
+    const string RutaPlataforma = "Assets/Fondos/PlataformaFinal.fbx";
 
-    public override uint GetVersion() { return 1; }
+    public override uint GetVersion() { return 2; }
 
     void OnPostprocessModel(GameObject raiz)
     {
-        if (!assetPath.StartsWith(Carpeta) && !assetPath.StartsWith(CarpetaColumna)) return;
+        if (!assetPath.StartsWith(Carpeta) && !assetPath.StartsWith(CarpetaColumna) && assetPath != RutaPlataforma) return;
         foreach (var smr in raiz.GetComponentsInChildren<SkinnedMeshRenderer>(true)) Suavizar(smr.sharedMesh);
         foreach (var mf in raiz.GetComponentsInChildren<MeshFilter>(true)) Suavizar(mf.sharedMesh);
     }

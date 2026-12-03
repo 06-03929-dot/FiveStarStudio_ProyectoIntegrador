@@ -10,6 +10,8 @@ public class GameOverControlador : MonoBehaviour
 {
     public VideoClip videoCorredor;
     public VideoClip videoColumna;
+    public VideoClip videoArquero;           // nivel 2: flechas
+    public VideoClip videoVentana;           // nivel 2: luz de las ventanas
     public float pausaAntes = 0.35f;
     public float saltarDespuesDe = 1f;
     public string escenaAlTerminar = "MenuPrincipal";
@@ -23,11 +25,19 @@ public class GameOverControlador : MonoBehaviour
         Debug.Log("Game Over: " + causa + " (cinemática y regreso al menú)");
         IntroLogos.SaltarIntro = true;      // regresa directo al menú (sin la intro de Five Star)
         foreach (var g in FindObjectsByType<GeneradorCorredores>(FindObjectsSortMode.None)) g.enabled = false;
+        foreach (var g in FindObjectsByType<GeneradorArqueros>(FindObjectsSortMode.None)) g.enabled = false;
+        foreach (var l in FindObjectsByType<LuzAtaqueNivel2>(FindObjectsSortMode.None)) l.enabled = false;
         // Callar música, pasos y enemigos: la cinemática trae su propio audio.
         foreach (var fuente in FindObjectsByType<AudioSource>(FindObjectsSortMode.None)) fuente.Stop();
         foreach (var pasos in FindObjectsByType<MurtherAudio>(FindObjectsSortMode.None)) pasos.enabled = false;
         foreach (var corredor in FindObjectsByType<EnemigoCorredor>(FindObjectsSortMode.None)) corredor.gameObject.SetActive(false);
-        StartCoroutine(Rutina(causa == CausaMuerte.Columna ? videoColumna : videoCorredor));
+        foreach (var arquero in FindObjectsByType<EnemigoArquero>(FindObjectsSortMode.None)) arquero.gameObject.SetActive(false);
+        foreach (var flecha in FindObjectsByType<FlechaArquero>(FindObjectsSortMode.None)) flecha.gameObject.SetActive(false);
+        VideoClip clip = videoCorredor;
+        if (causa == CausaMuerte.Columna) clip = videoColumna;
+        else if (causa == CausaMuerte.Arquero) clip = videoArquero;
+        else if (causa == CausaMuerte.Ventana) clip = videoVentana;
+        StartCoroutine(Rutina(clip));
     }
 
     IEnumerator Rutina(VideoClip clip)

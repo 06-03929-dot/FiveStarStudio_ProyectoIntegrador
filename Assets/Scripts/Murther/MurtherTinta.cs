@@ -12,6 +12,7 @@ public class MurtherTinta : MonoBehaviour
     // negro y multiplicaba todo, así que el reflejo y el borde de las gotas tampoco se veían.
     public Color colorTinta = Color.white;
     public float distanciaEntreManchas = 0.45f;
+    public bool mostrarManchas = false;
     public float alturaPies = 0.03f;
     public float escalaTinta = 1.3f;        // tamaño de gotas y manchas
 
@@ -119,6 +120,7 @@ public class MurtherTinta : MonoBehaviour
 
     void Mancha(float desplazamientoX, float ancho)
     {
+        if (!mostrarManchas) return;      // las manchas planas negras en el piso (se veían como una tira negra) están desactivadas
         ancho *= escalaTinta;
         var p = new ParticleSystem.EmitParams
         {

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum CausaMuerte { Corredor, Columna }
+public enum CausaMuerte { Corredor, Columna, Arquero, Ventana }
 
 // Vida de Murther (40 % máximo, según el diseño). Al llegar a 0, o ante un golpe mortal,
 // se muestra la cinemática de Game Over que corresponde a la causa.
@@ -41,6 +41,14 @@ public class MurtherVida : MonoBehaviour
             var rb = GetComponent<Rigidbody2D>();
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, empujon);
         }
+    }
+
+    // Recarga de vida (tecla L en el nivel 2). No pasa de la vida máxima.
+    public void Curar(float cantidad)
+    {
+        if (Muerto || cantidad <= 0f) return;
+        Vida = Mathf.Min(vidaMaxima, Vida + cantidad);
+        Debug.Log("Murther recupera " + cantidad + " % de vida. Vida: " + Vida + " %");
     }
 
     public void Morir(CausaMuerte causa)

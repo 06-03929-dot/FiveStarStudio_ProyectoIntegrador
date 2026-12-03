@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 // Frasco de tinta china, arriba a la derecha: la animación "Animación de tinta china"
@@ -13,6 +14,11 @@ public class FrascoDeTinta : MonoBehaviour
     public Vector2 margen = new Vector2(30f, 24f);
     public float cuadrosPorSegundo = 14f;
     public float duracionAviso = 0.35f;
+
+    [Header("Recarga de vida (nivel 2)")]
+    public bool recargaConL;                      // con la tecla L se gasta tinta para recuperar vida
+    public float costoRecarga = 50f;              // tinta que consume cada recarga
+    public float vidaPorRecarga = 20f;            // vida que devuelve cada recarga
 
     public float Tinta { get; private set; }
     public float DanioHecho { get; private set; }     // daño total a enemigos en este nivel (no se limita a 200)
@@ -45,6 +51,28 @@ public class FrascoDeTinta : MonoBehaviour
         imagen.texture = cuadros[0];
     }
 
+    // Gasta tinta (recarga de vida). Devuelve false si no alcanza.
+    public bool Gastar(float cantidad)
+    {
+        if (Tinta + 0.001f < cantidad) return false;
+        Tinta = Mathf.Max(0f, Tinta - cantidad);
+        nivelMostrado = Mathf.FloorToInt(Tinta / PasoNivel + 0.001f);
+        avisoT = 0f;                              // el frasco tiembla al gastarse
+        Debug.Log("Tinta china: " + Tinta + " %");
+        return true;
+    }
+
+    // Tecla L: con 50 % de tinta o más, recarga vida y se consume ese 50 %.
+    void RevisarRecarga()
+    {
+        var k = Keyboard.current;
+        if (!recargaConL || k == null || !k.lKey.wasPressedThisFrame) return;
+        var vida = GetComponent<MurtherVida>();
+        if (vida == null || vida.Muerto || vida.Vida >= vida.vidaMaxima - 0.01f) return;
+        if (Tinta + 0.001f < costoRecarga) return;
+        if (Gastar(costoRecarga)) vida.Curar(vidaPorRecarga);
+    }
+
     // Tinta ganada al hacer daño a un enemigo.
     public void Ganar(float danioHecho)
     {
@@ -57,6 +85,11 @@ public class FrascoDeTinta : MonoBehaviour
             int nivel = Mathf.FloorToInt(Tinta / PasoNivel + 0.001f);
             if (nivel > nivelMostrado) { nivelMostrado = nivel; avisoT = 0f; }   // nuevo 25 %: tiembla
             Debug.Log("Tinta china: " + Tinta + " %");
+            if (recargaConL && antes < costoRecarga && Tinta >= costoRecarga)
+            {
+                var progreso = GetComponent<ProgresoDelNivel>();
+                if (progreso != null) progreso.Mostrar("Pulsa L para recargar tu vida", 3.5f);
+            }
         }
     }
 
@@ -102,6 +135,7 @@ public class FrascoDeTinta : MonoBehaviour
 
     void Update()
     {
+        RevisarRecarga();
         cuadro = Mathf.MoveTowards(cuadro, CuadroPara(Tinta), cuadrosPorSegundo * Time.unscaledDeltaTime);
         imagen.texture = cuadros[Mathf.Clamp(Mathf.RoundToInt(cuadro), 0, cuadros.Length - 1)];
 

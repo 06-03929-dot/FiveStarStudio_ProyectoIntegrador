@@ -257,6 +257,7 @@ public static class ConstruirFlujoDelJuego
         cine.textoPanel = Texto("TextoPanel", lienzo, "", 80, Gris, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(1600, 300));
         cine.textoTiempo = Texto("Tiempo", lienzo, "1:30", 36, new Color(0.6f, 0.6f, 0.66f), TextAnchor.MiddleLeft, new Vector2(-800, -480), new Vector2(300, 60));
         BotonMenu(lienzo, "Saltar", "Saltar >>", new Vector2(700, -470), new Vector2(420, 80), 44, cine.Saltar);
+        ConectarCinematicaComic.Conectar(cine);     // "Menú con subtítulos" en lugar de los textos de cómic
 
         return Guardar(escena, "Cinematica");
     }

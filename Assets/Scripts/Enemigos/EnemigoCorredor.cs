@@ -5,7 +5,7 @@ using UnityEngine;
 // Al tocar a Murther le hace 5 % de daño (saltando por encima se esquiva). Tiene 20 % de vida:
 // cada puñetazo le quita 5 % y lo frena un momento, así el segundo golpe del combo también entra.
 [RequireComponent(typeof(Animator))]
-public class EnemigoCorredor : MonoBehaviour
+public class EnemigoCorredor : MonoBehaviour, IEnemigoGolpeable
 {
     public float velocidad = 7.8f;
     public float margenFuera = 3f;        // cuánto fuera de pantalla antes de desaparecer
@@ -20,6 +20,8 @@ public class EnemigoCorredor : MonoBehaviour
 
     public float Vida { get; private set; }
     public bool Muerto { get; private set; }
+    public float toleranciaVertical = 2.2f;
+    public float ToleranciaVertical => toleranciaVertical;
 
     int direccion = 1;                    // +1 corre a la derecha, -1 a la izquierda
     Animator animator;

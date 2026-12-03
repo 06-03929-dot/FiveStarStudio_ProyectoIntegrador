@@ -10,6 +10,19 @@ public static class AudioJuego
         return clip;
     }
 
+    // Reproduce un sonido suelto (2D) que no depende de ningún objeto de la escena.
+    public static void Reproducir(AudioClip clip, float volumen)
+    {
+        if (clip == null) return;
+        var go = new GameObject("Sonido " + clip.name);
+        var f = go.AddComponent<AudioSource>();
+        f.spatialBlend = 0f;
+        f.clip = clip;
+        f.volume = volumen;
+        f.Play();
+        Object.Destroy(go, clip.length + 0.2f);
+    }
+
     // Fuente 2D (se oye igual en toda la pantalla).
     public static AudioSource Fuente(GameObject donde, AudioClip clip, bool bucle, float volumen)
     {

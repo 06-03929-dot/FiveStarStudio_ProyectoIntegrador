@@ -26,6 +26,7 @@ public class MurtherCombate : MonoBehaviour
         golpe = GetComponent<GolpeDeMurther>();
         if (golpe == null) golpe = gameObject.AddComponent<GolpeDeMurther>();
         if (GetComponent<PunosDeTinta>() == null) gameObject.AddComponent<PunosDeTinta>();   // puño de tinta 3D en la mano
+        if (GetComponent<SinBarraDePies>() == null) gameObject.AddComponent<SinBarraDePies>();   // sin la barra negra de los pies
         sonidoPuno = AudioJuego.Clip("AtaqueTinta");
         sonidoAlternado = AudioJuego.Clip("Ataque2");
         sonido = AudioJuego.Fuente(gameObject, null, false, 1f);

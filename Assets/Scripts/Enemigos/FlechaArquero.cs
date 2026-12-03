@@ -1,0 +1,80 @@
+using UnityEngine;
+
+// Flecha del Arquero (Assets/Enemigos/Flecha nivel 2): sale hacia donde estaba Murther al soltarla y
+// viaja rápido en línea recta. Si lo alcanza le hace 10 % de daño ("Fecha que golpea Nivel2");
+// si no, al salir de la pantalla o clavarse en el piso suena "Flecha que no golpea Nivel2".
+public class FlechaArquero : MonoBehaviour
+{
+    public float velocidad = 17f;
+    public float danio = 10f;
+    public float largoEnJuego = 1.9f;          // metros
+    public float radioX = 0.75f, radioY = 1.1f;
+    public float volumenGolpe = 0.9f, volumenFalla = 0.7f;
+
+    // Ángulo con el que el dibujo apunta su punta (hacia arriba y a la izquierda, en grados).
+    const float AnguloPuntaDelDibujo = 153f;
+
+    Vector3 direccion;
+    MurtherVida murther;
+    Camera cam;
+    bool terminada;
+
+    public static FlechaArquero Disparar(Vector3 origen, Vector3 objetivo)
+    {
+        var go = new GameObject("Flecha del Arquero");
+        go.transform.position = origen;
+        var f = go.AddComponent<FlechaArquero>();
+        f.direccion = (objetivo - origen);
+        f.direccion.z = 0f;
+        f.direccion = f.direccion.sqrMagnitude < 0.0001f ? Vector3.down : f.direccion.normalized;
+
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = Resources.Load<Sprite>("Flecha/FlechaNivel2");
+        sr.sortingOrder = 20;
+        if (sr.sprite != null)
+        {
+            float k = f.largoEnJuego / Mathf.Max(0.01f, sr.sprite.bounds.size.x);
+            go.transform.localScale = new Vector3(k, k, 1f);
+        }
+        float angulo = Mathf.Atan2(f.direccion.y, f.direccion.x) * Mathf.Rad2Deg;
+        go.transform.rotation = Quaternion.Euler(0f, 0f, angulo - AnguloPuntaDelDibujo);
+        return f;
+    }
+
+    void Start()
+    {
+        cam = Camera.main;
+        murther = FindFirstObjectByType<MurtherVida>();
+    }
+
+    void Update()
+    {
+        if (terminada) return;
+        transform.position += direccion * (velocidad * Time.deltaTime);
+        Vector3 punta = transform.position;
+
+        if (murther != null && !murther.Muerto)
+        {
+            Vector3 centro = murther.transform.position + Vector3.up * 0.95f;
+            if (Mathf.Abs(punta.x - centro.x) < radioX && Mathf.Abs(punta.y - centro.y) < radioY)
+            {
+                murther.RecibirDanio(danio, CausaMuerte.Arquero);
+                Terminar(true);
+                return;
+            }
+        }
+
+        bool alPiso = punta.y <= 0.05f;
+        bool fuera = cam != null && (Mathf.Abs(punta.x - cam.transform.position.x) > cam.orthographicSize * cam.aspect + 2f
+                                     || punta.y > cam.transform.position.y + cam.orthographicSize + 2f);
+        if (alPiso || fuera) Terminar(false);
+    }
+
+    void Terminar(bool golpeo)
+    {
+        terminada = true;
+        var clip = AudioJuego.Clip(golpeo ? "FlechaGolpea" : "FlechaFalla");
+        AudioJuego.Reproducir(clip, golpeo ? volumenGolpe : volumenFalla);
+        Destroy(gameObject);
+    }
+}

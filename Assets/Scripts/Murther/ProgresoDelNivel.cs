@@ -34,6 +34,11 @@ public class ProgresoDelNivel : MonoBehaviour
         string actual = SceneManager.GetActiveScene().name;
         if (actual.StartsWith("Nivel") && int.TryParse(actual.Substring(5), out int n)) nivel = n;
         if (nivel == 1) PiedraEspejo.Reiniciar();      // partida nueva
+        if (nivel == 2)
+        {
+            danioParaLlave = 150f;                      // en el nivel 2 la llave aparece con 150 % de daño
+            if (frasco != null) frasco.recargaConL = true;   // y con L se recarga vida gastando tinta
+        }
         piedras = PiedraEspejo.Crear();
     }
 
@@ -86,6 +91,8 @@ public class ProgresoDelNivel : MonoBehaviour
         // Los enemigos de este nivel desaparecen y ya no salen más.
         foreach (var g in FindObjectsByType<GeneradorCorredores>(FindObjectsSortMode.None)) g.enabled = false;
         foreach (var e in FindObjectsByType<EnemigoCorredor>(FindObjectsSortMode.None)) e.Desaparecer();
+        foreach (var g in FindObjectsByType<GeneradorArqueros>(FindObjectsSortMode.None)) g.enabled = false;
+        foreach (var e in FindObjectsByType<EnemigoArquero>(FindObjectsSortMode.None)) e.Desaparecer();
         if (piedras != null) piedras.Otorgar(nivel);     // terminar el nivel da la piedra de este nivel
         if (indicador != null) indicador.gameObject.SetActive(true);
         Mostrar("Tienes la llave. Ve al fondo, a la derecha", 4.5f);
@@ -100,7 +107,7 @@ public class ProgresoDelNivel : MonoBehaviour
         FlujoFader.Instancia.IrAEscena(siguiente);
     }
 
-    void Mostrar(string texto, float segundos)
+    public void Mostrar(string texto, float segundos)
     {
         if (aviso == null) return;
         aviso.text = texto;
