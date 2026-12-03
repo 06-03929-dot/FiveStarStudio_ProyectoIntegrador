@@ -28,7 +28,7 @@ public static class ConfiguradorNivel2
     const float CimaPlataforma = 5.26f;        // altura de la cara superior del estante
     const float CentroPlataformaX = -1.18f;    // centro del estante
     const float AnchoPlataforma = 7.59f;       // ancho del estante, con sus volutas
-    const string RutaMaterialMurther = "Assets/Murther/Materiales/Murther_fullblack.mat";
+    const string RutaMaterialColumna = "Assets/Fondos/columna nivel 1/Columna.mat";   // la piedra de la columna del nivel 1
 
     [MenuItem("Juego/Nivel 2 - Plataforma, enemigos y luz de ataque")]
     public static void Ejecutar()
@@ -59,6 +59,7 @@ public static class ConfiguradorNivel2
         QuitarColumnas(escena);
         PonerCorredores(escena, valores, prefabCorredor, materialCorredor, murther);
         PonerArqueros(escena, murther);
+        IgualarCamara(escena);
         var plataforma = PonerPlataforma(escena);
         PonerLuz(escena, plataforma);
         ConectarGameOver(escena);
@@ -151,6 +152,18 @@ public static class ConfiguradorNivel2
         return Mathf.Clamp(AltoArquero / metros, 0.8f, 4f);
     }
 
+    // Misma escala de cámara que el nivel 1 en pantalla ancha (tamaño 5.44): Murther queda del mismo tamaño
+    // y abajo, con el piso a la vista (la cámara está anclada al borde inferior del fondo).
+    const float AlturaMundo = 10.8877f;
+
+    static void IgualarCamara(UnityEngine.SceneManagement.Scene escena)
+    {
+        var cam = escena.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<CamaraNivel>(true)).FirstOrDefault();
+        if (cam == null) return;
+        cam.alturaMundo = AlturaMundo;
+        EditorUtility.SetDirty(cam);
+    }
+
     static Collider2D PonerPlataforma(UnityEngine.SceneManagement.Scene escena)
     {
         var viejo = escena.GetRootGameObjects().FirstOrDefault(g => g.name == "Plataforma");
@@ -168,8 +181,8 @@ public static class ConfiguradorNivel2
         foreach (var mf in modelo.GetComponentsInChildren<MeshFilter>(true))
             if (mf.sharedMesh != null && mf.sharedMesh.vertexCount > 100000) mf.gameObject.SetActive(false);
 
-        // Mismo material de tinta del cuerpo de Murther (negro, bandas de luz y contorno grueso).
-        var material = AssetDatabase.LoadAssetAtPath<Material>(RutaMaterialMurther);
+        // El mismo material de la columna del nivel 1 (piedra gris con sombras malva, trama y contorno de tinta).
+        var material = AssetDatabase.LoadAssetAtPath<Material>(RutaMaterialColumna);
         if (material == null) material = MaterialPlataforma();
         foreach (var r in modelo.GetComponentsInChildren<Renderer>())
             r.sharedMaterials = Enumerable.Repeat(material, r.sharedMaterials.Length).ToArray();
@@ -214,7 +227,26 @@ public static class ConfiguradorNivel2
             AssetDatabase.CreateAsset(material, RutaMaterialPlataforma);
         }
         material.shader = shader;
-        material.SetColor("_BaseColor", new Color(0.05f, 0.05f, 0.06f));
+        // Colores del estante dibujado en el fondo: piedra gris con sombras malva.
+        material.SetColor("_BaseColor", new Color(0.3f, 0.29f, 0.33f));
+        material.SetColor("_ColorSombra", new Color(0.17f, 0.15f, 0.22f));
+        material.SetFloat("_Umbral", 0.5f);
+        material.SetFloat("_Suavidad", 0.05f);
+        material.SetColor("_Emision", Color.black);
+        material.SetFloat("_Trama", 0.85f);
+        material.SetFloat("_TramaEscala", 6f);
+        material.SetFloat("_TramaGrosor", 0.3f);
+        material.SetFloat("_TramaCruzada", 0.7f);
+        material.SetFloat("_UmbralProfundo", 0.36f);
+        material.SetColor("_ColorBorde", new Color(0.16f, 0.15f, 0.2f));
+        material.SetFloat("_AnchoBorde", 0.3f);
+        material.SetFloat("_Contraluz", 0.6f);
+        material.SetFloat("_TamBrillo", 0f);
+        material.SetColor("_ColorContorno", new Color(0.015f, 0.012f, 0.018f));
+        material.SetFloat("_GrosorContorno", 0.05f);
+        material.SetFloat("_LuzPropia", 1f);
+        material.SetVector("_DirLuzPropia", new Vector4(-0.55f, 0.45f, -0.7f, 0f));
+        material.SetColor("_ColorLuzPropia", new Color(0.85f, 0.85f, 0.9f));
         EditorUtility.SetDirty(material);
         return material;
     }

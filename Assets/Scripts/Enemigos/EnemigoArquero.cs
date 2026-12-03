@@ -1,22 +1,29 @@
 using System.Collections;
 using UnityEngine;
 
-// Arquero del nivel 2: queda suspendido en la parte alta de la pantalla y solo se mueve de lado a lado
-// (no persigue a Murther ni baja). Mira hacia Murther y, cada vez que termina su animación de ataque,
-// dispara una flecha en línea recta hacia donde está Murther (10 % de daño).
+// Arquero del nivel 2: queda suspendido y quieto en el aire en un extremo del mapa (no persigue a Murther
+// ni se mueve). Siempre mira hacia el interior del mapa y no gira: solo inclina el arco, despacio, de
+// arriba hacia abajo hacia donde está Murther. Si Murther queda detrás de él (porque lo está atacando un
+// Corredor) no se voltea ni dispara. Cada vez que termina su animación de ataque, la flecha sale en línea
+// recta hacia donde está Murther (10 % de daño).
 // Tiene 20 % de vida; cada puñetazo de Murther le quita lo mismo que al Corredor (5 %).
 [RequireComponent(typeof(Animator))]
 public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
 {
     public float vidaMaxima = 20f;
-    public float velocidad = 3f;              // m/s de lado a lado
+    public float distanciaDelCentro = 0.82f;  // extremo del mapa: fracción de la mitad del ancho visible, a un lado del centro
     public float altura = 5f;                 // altura fija en el mundo (parte alta del nivel)
-    public float margenLados = 2.6f;          // cuánto antes del borde de la pantalla da la vuelta
     public float intervaloAtaque = 2.4f;      // pausa entre un disparo y el siguiente
     public float aturdidoTrasGolpe = 0.7f;
     public float toleranciaVertical = 3.4f;   // los puñetazos (que suben) lo alcanzan desde la plataforma
     public Vector2 puntoDisparo = new Vector2(1.1f, 0.15f);   // desde dónde sale la flecha (metros, sin escala)
     public float volumenSonido = 0.9f;
+    public float giroAbajo = 75f;             // cuánto puede inclinar el arco hacia abajo
+    public float giroArriba = 12f;            // y hacia arriba (casi siempre apunta hacia abajo: está en lo alto)
+    public float velocidadApuntado = 40f;     // grados por segundo: apunta despacio
+    public float tolerarApuntado = 10f;       // diferencia de ángulo con la que ya puede soltar la flecha
+    public float tiempoCruce = 3f;            // lo que tarda en cambiar de lugar
+    public float profundidadV = 2.8f;         // cuánto baja el vértice de la V al cruzar
 
     public float Vida { get; private set; }
     public bool Muerto { get; private set; }
@@ -26,7 +33,10 @@ public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
     SpriteRenderer sprite;
     Camera cam;
     MurtherVida murther;
-    int sentidoMovimiento = 1;               // +1 hacia la derecha, -1 hacia la izquierda
+    float desplazamientoX;                   // posición respecto al centro de la cámara (queda quieto en pantalla)
+    bool cruzando;
+    float cruceT, cruceDesde, cruceHasta, cruceProfundidad;
+    float aparecerT;
     int mira = 1;                            // hacia dónde mira (hacia Murther)
     bool atacando;
     float esperaAtaque, aturdidoT;
@@ -43,9 +53,13 @@ public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
 
     public void Iniciar(int ladoDeEntrada)
     {
-        // Entra por el lado indicado (-1 izquierda, +1 derecha) y avanza hacia el centro.
-        sentidoMovimiento = -ladoDeEntrada;
-        Mirar(true);
+        // Aparece quieto en el aire, a un lado de la pantalla (-1 izquierda, +1 derecha), y ahí se queda.
+        if (cam == null) cam = Camera.main;
+        desplazamientoX = ladoDeEntrada * cam.orthographicSize * cam.aspect * distanciaDelCentro;
+        transform.position = new Vector3(cam.transform.position.x + desplazamientoX, altura, transform.position.z);
+        // Mira siempre hacia el interior: el del lado izquierdo mira a la derecha y el del derecho a la izquierda.
+        mira = -(ladoDeEntrada >= 0 ? 1 : -1);
+        PonerReposo();
     }
 
     void Update()
@@ -60,41 +74,98 @@ public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
             return;
         }
 
-        Mover();
-        if (!atacando) Mirar(false);
+        Fijar();
+        Apuntar();
         Atacar();
     }
 
-    // De lado a lado dentro de la pantalla, siempre a la misma altura.
-    void Mover()
+    // Suspendido en el aire: quieto, solo sigue a la cámara. Cuando se le ordena, cambia de lugar con el otro
+    // arquero describiendo una V (baja hasta el vértice y vuelve a subir al otro extremo).
+    void Fijar()
     {
-        float mitad = cam.orthographicSize * cam.aspect - margenLados;
-        float izquierda = cam.transform.position.x - mitad, derecha = cam.transform.position.x + mitad;
         Vector3 p = transform.position;
-        p.y = altura;
-        p.x += sentidoMovimiento * velocidad * Time.deltaTime;
-        // Entra desde fuera de la pantalla sin teletransportarse: solo da la vuelta al llegar al límite avanzando hacia él.
-        if (sentidoMovimiento > 0 && p.x >= derecha) { p.x = derecha; sentidoMovimiento = -1; }
-        else if (sentidoMovimiento < 0 && p.x <= izquierda) { p.x = izquierda; sentidoMovimiento = 1; }
+        float y = altura;
+        if (cruzando)
+        {
+            cruceT += Time.deltaTime / Mathf.Max(0.1f, tiempoCruce);
+            float u = Mathf.Clamp01(cruceT);
+            desplazamientoX = Mathf.Lerp(cruceDesde, cruceHasta, Mathf.SmoothStep(0f, 1f, u));
+            y = altura - cruceProfundidad * (1f - Mathf.Abs(2f * u - 1f));       // la V: mínimo en la mitad del recorrido
+            if (u >= 1f)
+            {
+                cruzando = false;
+                mira = -mira;                         // ahora está en el otro extremo: mira hacia el interior
+                if (!atacando) PonerReposo();
+            }
+        }
+        p.x = cam.transform.position.x + desplazamientoX;
+        p.y = y;
         transform.position = p;
+        if (aparecerT < 1f && sprite != null)             // aparece desvaneciéndose
+        {
+            aparecerT += Time.deltaTime / 0.5f;
+            var c = sprite.color; c.a = Mathf.Clamp01(aparecerT); sprite.color = c;
+        }
+    }
+
+    public bool Cruzando { get { return cruzando; } }
+    public bool Ocupado { get { return cruzando || atacando; } }      // cruzando o soltando una flecha
+
+    // Cambia de lugar con el otro extremo (el otro arquero hace lo mismo a la vez).
+    public void Intercambiar()
+    {
+        if (Muerto || cruzando || atacando) return;
+        cruzando = true;
+        cruceT = 0f;
+        cruceDesde = desplazamientoX;
+        cruceHasta = -desplazamientoX;
+        // El que sale de la izquierda baja más que el que sale de la derecha: así no se tapan al cruzarse.
+        cruceProfundidad = desplazamientoX < 0f ? profundidadV : profundidadV * 0.55f;
     }
 
     // Las carpetas del arte vienen al revés: "Derecha" está dibujada mirando a la izquierda.
-    void Mirar(bool forzar)
+    void PonerReposo()
     {
-        if (murther == null) return;
-        int nuevo = murther.transform.position.x >= transform.position.x ? 1 : -1;
-        if (!forzar && nuevo == mira) return;
-        mira = nuevo;
         animator.Play(mira > 0 ? "Izquierda" : "Derecha", 0, 0f);
         animator.speed = 0f;                          // en reposo: con la flecha lista en el arco
+    }
+
+    // Murther delante del arquero (hacia donde mira)?  Detrás no se voltea ni dispara.
+    bool MurtherAlFrente(out float adelante, out float dy)
+    {
+        adelante = dy = 0f;
+        if (murther == null || murther.Muerto) return false;
+        Vector3 d = (murther.transform.position + Vector3.up * 0.95f) - (transform.position + (Vector3)puntoDisparoMundo());
+        adelante = d.x * mira;
+        dy = d.y;
+        return adelante > 1f;
+    }
+
+    float anguloObjetivo, anguloActual;
+
+    // Inclina el arco solo en vertical (arriba/abajo), despacio, hacia Murther. No gira hacia atrás.
+    void Apuntar()
+    {
+        float objetivo = 0f;
+        if (MurtherAlFrente(out float adelante, out float dy))
+            objetivo = Mathf.Clamp(Mathf.Atan2(dy, adelante) * Mathf.Rad2Deg, -giroAbajo, giroArriba);
+        anguloObjetivo = objetivo;
+        anguloActual = Mathf.MoveTowards(anguloActual, objetivo, velocidadApuntado * Time.deltaTime);
+        // El dibujo mirando a la derecha sube con giros positivos; mirando a la izquierda es al revés.
+        transform.rotation = Quaternion.Euler(0f, 0f, mira > 0 ? anguloActual : -anguloActual);
+    }
+
+    Vector2 puntoDisparoMundo()
+    {
+        return new Vector2(mira * puntoDisparo.x * Mathf.Abs(transform.localScale.x), puntoDisparo.y * transform.localScale.y);
     }
 
     void Atacar()
     {
         if (atacando) return;
         esperaAtaque -= Time.deltaTime;
-        if (esperaAtaque > 0f || murther == null || murther.Muerto) return;
+        if (cruzando || esperaAtaque > 0f || !MurtherAlFrente(out _, out _)) return;
+        if (Mathf.Abs(anguloActual - anguloObjetivo) > tolerarApuntado) return;      // primero termina de apuntar
         StartCoroutine(Disparo());
     }
 
@@ -115,14 +186,22 @@ public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
         }
         if (!Muerto && murther != null && !murther.Muerto)
         {
-            Vector3 origen = transform.position + new Vector3(mira * puntoDisparo.x * Mathf.Abs(transform.localScale.x), puntoDisparo.y * transform.localScale.y, -0.1f);
+            // Sale de la punta del arco, ya inclinado hacia Murther, y va en línea recta hacia él.
+            Vector3 origen = transform.position + transform.rotation * new Vector3(mira * puntoDisparo.x * Mathf.Abs(transform.localScale.x), puntoDisparo.y * transform.localScale.y, -0.1f);
             Vector3 objetivo = murther.transform.position + Vector3.up * 0.95f;      // el centro de Murther
-            FlechaArquero.Disparar(origen, objetivo);
+            FlechaArquero.Disparar(origen, objetivo, LargoFlechaEnMano());
         }
         animator.speed = 0f;
         animator.Play(mira > 0 ? "Izquierda" : "Derecha", 0, 0f);
         esperaAtaque = intervaloAtaque;
         atacando = false;
+    }
+
+    // La flecha disparada mide lo mismo que la que lleva en el arco (un poco más corta que la del arco: 0.32 del ancho de su dibujo).
+    float LargoFlechaEnMano()
+    {
+        float ancho = sprite != null && sprite.sprite != null ? sprite.bounds.size.x : 6f;
+        return ancho * 0.32f;
     }
 
     // Puñetazo de Murther. "sentido" es hacia dónde va el golpe.

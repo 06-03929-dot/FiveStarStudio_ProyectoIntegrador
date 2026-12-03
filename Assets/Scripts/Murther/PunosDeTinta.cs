@@ -29,7 +29,9 @@ public class PunosDeTinta : MonoBehaviour
     public float alcanceRelativo = 0.5f;         // cuánto se estira el brazo (altura del personaje)
     public float escalaPuno = 2.6f;               // cuánto crece la mano 3D del personaje para formar el puño
     public float escalaAntebrazo = 1.25f;          // cuánto engruesa el antebrazo 3D mientras golpea
-    public float anguloGolpe = 55f;               // grados sobre la horizontal: el golpe sube
+    public float inclinacionGolpe = 12f;          // el cuerpo se inclina hacia delante al golpear (como en los videos de referencia)
+    public float anguloHorizontal = 8f;           // Puñetazo (y primer golpe del Alternado): el brazo sale casi recto hacia delante
+    public float anguloGolpe = 55f;               // segundo golpe del Alternado: el brazo sube en diagonal
     float alturaPersonaje = 1.5f;
 
     MurtherController control;
@@ -189,7 +191,6 @@ public class PunosDeTinta : MonoBehaviour
         brazo.SetActive(false);
         var m = new Mano { brazo = brazo.transform, escalaCodo = codo != null ? codo.localScale : Vector3.one, escalaMano = hueso.localScale, hueso = hueso, hombro = hombro, codo = codo, puno = raiz };
         raiz.gameObject.SetActive(false);
-        PrepararMalla(m);
         return m;
     }
 
@@ -229,6 +230,10 @@ public class PunosDeTinta : MonoBehaviour
         float seno = estado == 0 ? 0f : Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);
         float envolvente = Mathf.Pow(seno, 0.6f);
 
+        // El cuerpo se inclina con el golpe y vuelve a su sitio al terminar.
+        float lean = estado == 0 ? 0f : inclinacionGolpe * envolvente;
+        control.inclinacion = Mathf.Lerp(control.inclinacion, lean, 1f - Mathf.Exp(-suavizado * Time.deltaTime));
+
         // J = Puñetazo: brazo derecho hacia arriba. J J = PuñetazoAlternado: derecho y luego izquierdo, los dos hacia arriba.
         float u = Mathf.Clamp01(t);
         float envDer = 0f, envIzq = 0f;
@@ -248,13 +253,14 @@ public class PunosDeTinta : MonoBehaviour
             m.peso = Mathf.Lerp(m.peso, objetivo, 1f - Mathf.Exp(-suavizado * Time.deltaTime));
 
             bool visible = m.peso > 0.03f;
-            if (m.malla != null) m.malla.sharedMesh = visible ? m.mallaSoloPuno : m.mallaOriginal;
             if (!visible) continue;
 
             // El brazo 3D del personaje se estira hacia arriba y adelante (reemplaza la animación del FBX) y el
             // puño del dibujo va pegado a su mano, siguiendo la dirección del brazo.
             float H = alturaPersonaje;
-            float ang = anguloGolpe * Mathf.Deg2Rad;
+            // Como en los videos de referencia: Puñetazo = brazo derecho recto al frente; Alternado = derecho al
+            // frente y luego el izquierdo hacia arriba.
+            float ang = (m == manos[0] ? anguloGolpe : anguloHorizontal) * Mathf.Deg2Rad;
             Vector3 d = new Vector3(dir * Mathf.Cos(ang), Mathf.Sin(ang), 0f);
             float e = Mathf.SmoothStep(0f, 1f, m.peso);
             Vector3 s0 = m.hombro.position;

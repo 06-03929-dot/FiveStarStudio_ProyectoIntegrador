@@ -10,13 +10,14 @@ public class GeneradorArqueros : MonoBehaviour
     public float primeraAparicion = 3f;        // segundos tras el primer paso de Murther
     public float intervalo = 3f;
     public int maximoVivos = 2;
+    public float intervaloIntercambio = 9f;    // cada cuánto los arqueros cambian de lugar (en V)
     public float altura = 5f;
     public float profundidadZ = 0.5f;
     public float escala = 1f;
     public Material materialSprite;
 
     bool iniciado;
-    float temporizador;
+    float temporizador, proximoIntercambio;
     int lado;                                  // lado por el que sale el siguiente (alterna)
     Camera cam;
 
@@ -37,13 +38,37 @@ public class GeneradorArqueros : MonoBehaviour
             return;
         }
 
+        RevisarIntercambio();
         temporizador -= Time.deltaTime;
         if (temporizador > 0f) return;
         int vivos = 0;
-        foreach (var a in FindObjectsByType<EnemigoArquero>(FindObjectsSortMode.None)) if (!a.Muerto) vivos++;
+        bool izquierdaOcupada = false, derechaOcupada = false;
+        foreach (var a in FindObjectsByType<EnemigoArquero>(FindObjectsSortMode.None))
+        {
+            if (a.Muerto) continue;
+            vivos++;
+            if (a.transform.position.x < cam.transform.position.x) izquierdaOcupada = true; else derechaOcupada = true;
+        }
         if (vivos >= maximoVivos) { temporizador = 0.5f; return; }
+        // Un arquero en cada extremo: si uno ya está en un lado, el nuevo sale por el otro.
+        if (izquierdaOcupada && !derechaOcupada) lado = 1;
+        else if (derechaOcupada && !izquierdaOcupada) lado = -1;
         temporizador = intervalo;
         Generar();
+    }
+
+    // Los arqueros vivos cambian de lugar a la vez: cada uno cruza al extremo contrario describiendo una V.
+    void RevisarIntercambio()
+    {
+        if (proximoIntercambio <= 0f) proximoIntercambio = Time.time + intervaloIntercambio;
+        if (Time.time < proximoIntercambio) return;
+        var arqueros = FindObjectsByType<EnemigoArquero>(FindObjectsSortMode.None);
+        bool algunoOcupado = false;
+        int vivos = 0;
+        foreach (var a in arqueros) { if (a.Muerto) continue; vivos++; if (a.Ocupado) algunoOcupado = true; }
+        if (vivos == 0 || algunoOcupado) return;
+        foreach (var a in arqueros) a.Intercambiar();
+        proximoIntercambio = Time.time + intervaloIntercambio;
     }
 
     void Generar()

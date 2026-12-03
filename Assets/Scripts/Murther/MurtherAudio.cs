@@ -25,9 +25,10 @@ public class MurtherAudio : MonoBehaviour
         efectos = AudioJuego.Fuente(gameObject, null, false, 1f);
         control.Salto += AlSaltar;
 
-        if (SceneManager.GetActiveScene().name == "Nivel1")
+        string escena = SceneManager.GetActiveScene().name;
+        if (escena == "Nivel1" || escena == "Nivel2")           // Musica/Nivel1 y Musica/Nivel 2
         {
-            var musica = AudioJuego.Fuente(new GameObject("Música del nivel"), AudioJuego.Clip("Nivel1"), true, volumenMusica);
+            var musica = AudioJuego.Fuente(new GameObject("Música del nivel"), AudioJuego.Clip(escena), true, volumenMusica);
             musica.Play();
         }
     }

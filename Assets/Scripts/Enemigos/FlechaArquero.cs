@@ -7,8 +7,8 @@ public class FlechaArquero : MonoBehaviour
 {
     public float velocidad = 17f;
     public float danio = 10f;
-    public float largoEnJuego = 1.9f;          // metros
-    public float radioX = 0.75f, radioY = 1.1f;
+    public float largoEnJuego = 3.4f;          // metros (a la escala de Murther y los enemigos)
+    public float radioX = 0.9f, radioY = 1.15f;
     public float volumenGolpe = 0.9f, volumenFalla = 0.7f;
 
     // Ángulo con el que el dibujo apunta su punta (hacia arriba y a la izquierda, en grados).
@@ -19,11 +19,12 @@ public class FlechaArquero : MonoBehaviour
     Camera cam;
     bool terminada;
 
-    public static FlechaArquero Disparar(Vector3 origen, Vector3 objetivo)
+    public static FlechaArquero Disparar(Vector3 origen, Vector3 objetivo, float largo = 0f)
     {
         var go = new GameObject("Flecha del Arquero");
         go.transform.position = origen;
         var f = go.AddComponent<FlechaArquero>();
+        if (largo > 0.1f) f.largoEnJuego = largo;
         f.direccion = (objetivo - origen);
         f.direccion.z = 0f;
         f.direccion = f.direccion.sqrMagnitude < 0.0001f ? Vector3.down : f.direccion.normalized;
@@ -33,7 +34,8 @@ public class FlechaArquero : MonoBehaviour
         sr.sortingOrder = 20;
         if (sr.sprite != null)
         {
-            float k = f.largoEnJuego / Mathf.Max(0.01f, sr.sprite.bounds.size.x);
+            // El dibujo ocupa ~71 % del ancho de su imagen: se escala para que la flecha visible mida largoEnJuego.
+            float k = f.largoEnJuego / Mathf.Max(0.01f, sr.sprite.bounds.size.x * 0.714f);
             go.transform.localScale = new Vector3(k, k, 1f);
         }
         float angulo = Mathf.Atan2(f.direccion.y, f.direccion.x) * Mathf.Rad2Deg;
