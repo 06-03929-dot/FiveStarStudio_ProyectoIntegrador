@@ -19,11 +19,11 @@ public static class ConfiguradorNivel2
     const string RutaPlataforma = "Assets/Fondos/PlataformaFinal.fbx";
     const string RutaMaterialPlataforma = "Assets/Fondos/Materiales/Plataforma.mat";
     const string PrefabArquero = "Assets/Prefabs/Enemigos/Arquero.prefab";
-    const string VideoArquero = "Assets/Cinematicas GameOver/GameOver_Arquero.mp4";
+    const string VideoArquero = "Assets/Cinematicas GameOver/Game+Over+Arquero+2.mp4";
     const string VideoVentana = "Assets/Cinematicas GameOver/GameOver_Ventana.mp4";
 
     const float AltoArquero = 4.2f;            // alto visible del Arquero en el juego
-    const float AlturaArquero = 7.6f;          // altura fija a la que queda suspendido (por encima de la plataforma)
+    const float AlturaArquero = 6.3f;          // altura fija a la que queda suspendido (por encima de la plataforma)
     // La plataforma ocupa el lugar del estante dibujado en el fondo del nivel 2 (medido sobre "Nivel 2.png"):
     const float CimaPlataforma = 5.26f;        // altura de la cara superior del estante
     const float CentroPlataformaX = -1.18f;    // centro del estante
@@ -72,7 +72,7 @@ public static class ConfiguradorNivel2
 
     // ───────────── Imágenes ─────────────
 
-    static void ImportarSprite(string ruta, bool legible)
+    internal static void ImportarSprite(string ruta, bool legible)
     {
         var imp = AssetImporter.GetAtPath(ruta) as TextureImporter;
         if (imp == null) { Debug.LogError("No se encontró " + ruta); return; }
@@ -97,7 +97,7 @@ public static class ConfiguradorNivel2
             if (g.name.StartsWith("Columna que cae")) Object.DestroyImmediate(g);
     }
 
-    static void PonerCorredores(UnityEngine.SceneManagement.Scene escena, string valores, GameObject prefab, Material material, MurtherController murther)
+    internal static void PonerCorredores(UnityEngine.SceneManagement.Scene escena, string valores, GameObject prefab, Material material, MurtherController murther)
     {
         var viejo = escena.GetRootGameObjects().FirstOrDefault(g => g.name == "Generador de Corredores");
         if (viejo != null) Object.DestroyImmediate(viejo);
@@ -109,7 +109,7 @@ public static class ConfiguradorNivel2
         gen.murther = murther;
     }
 
-    static void PonerArqueros(UnityEngine.SceneManagement.Scene escena, MurtherController murther)
+    internal static void PonerArqueros(UnityEngine.SceneManagement.Scene escena, MurtherController murther)
     {
         var viejo = escena.GetRootGameObjects().FirstOrDefault(g => g.name == "Generador de Arqueros");
         if (viejo != null) Object.DestroyImmediate(viejo);
@@ -154,9 +154,9 @@ public static class ConfiguradorNivel2
 
     // Misma escala de cámara que el nivel 1 en pantalla ancha (tamaño 5.44): Murther queda del mismo tamaño
     // y abajo, con el piso a la vista (la cámara está anclada al borde inferior del fondo).
-    const float AlturaMundo = 10.8877f;
+    internal const float AlturaMundo = 10.8877f;
 
-    static void IgualarCamara(UnityEngine.SceneManagement.Scene escena)
+    internal static void IgualarCamara(UnityEngine.SceneManagement.Scene escena)
     {
         var cam = escena.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<CamaraNivel>(true)).FirstOrDefault();
         if (cam == null) return;
@@ -164,7 +164,7 @@ public static class ConfiguradorNivel2
         EditorUtility.SetDirty(cam);
     }
 
-    static Collider2D PonerPlataforma(UnityEngine.SceneManagement.Scene escena)
+    internal static Collider2D PonerPlataforma(UnityEngine.SceneManagement.Scene escena, float cimaPlataforma = CimaPlataforma, float centroX = CentroPlataformaX, float anchoPlataforma = AnchoPlataforma)
     {
         var viejo = escena.GetRootGameObjects().FirstOrDefault(g => g.name == "Plataforma");
         if (viejo != null) Object.DestroyImmediate(viejo);
@@ -189,15 +189,15 @@ public static class ConfiguradorNivel2
 
         // Mismo ancho que el estante dibujado, con su cara superior a la misma altura.
         var m = MedirActivos(modelo);
-        modelo.transform.localScale *= AnchoPlataforma / Mathf.Max(0.0001f, m.size.x);
+        modelo.transform.localScale *= anchoPlataforma / Mathf.Max(0.0001f, m.size.x);
         var b = MedirActivos(modelo);
-        modelo.transform.position += new Vector3(CentroPlataformaX - b.center.x, CimaPlataforma - b.max.y, 0.6f - b.center.z);
+        modelo.transform.position += new Vector3(centroX - b.center.x, cimaPlataforma - b.max.y, 0.6f - b.center.z);
         b = MedirActivos(modelo);
 
         // Colisión: solo la franja de arriba, de un solo sentido (se sube desde abajo saltando y se pisa por arriba).
         var caja = raiz.AddComponent<BoxCollider2D>();
         caja.size = new Vector2(b.size.x * 0.94f, 0.45f);
-        caja.offset = new Vector2(b.center.x, CimaPlataforma - 0.225f);
+        caja.offset = new Vector2(b.center.x, cimaPlataforma - 0.225f);
         caja.usedByEffector = true;
         var efecto = raiz.AddComponent<PlatformEffector2D>();
         efecto.useOneWay = true;
@@ -285,7 +285,7 @@ public static class ConfiguradorNivel2
         EditorUtility.SetDirty(control);
     }
 
-    static SpriteRenderer NuevoSprite(string nombre, Transform fondo, Sprite sprite, float z, int orden)
+    internal static SpriteRenderer NuevoSprite(string nombre, Transform fondo, Sprite sprite, float z, int orden)
     {
         var go = new GameObject(nombre);
         go.transform.SetParent(null);
@@ -303,7 +303,7 @@ public static class ConfiguradorNivel2
         if (go == null) go = new GameObject("Game Over");
         var control = go.GetComponent<GameOverControlador>();
         if (control == null) control = go.AddComponent<GameOverControlador>();
-        control.videoCorredor = AssetDatabase.LoadAssetAtPath<VideoClip>("Assets/Cinematicas GameOver/GameOver_Corredor.mp4");
+        control.videoCorredor = AssetDatabase.LoadAssetAtPath<VideoClip>("Assets/Cinematicas GameOver/Game+over+Corredor+2.mp4");
         control.videoColumna = AssetDatabase.LoadAssetAtPath<VideoClip>("Assets/Cinematicas GameOver/GameOver_Columna.mp4");
         control.videoArquero = AssetDatabase.LoadAssetAtPath<VideoClip>(VideoArquero);
         control.videoVentana = AssetDatabase.LoadAssetAtPath<VideoClip>(VideoVentana);

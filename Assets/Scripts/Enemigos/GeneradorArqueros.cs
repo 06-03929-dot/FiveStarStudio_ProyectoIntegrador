@@ -41,13 +41,16 @@ public class GeneradorArqueros : MonoBehaviour
         RevisarIntercambio();
         temporizador -= Time.deltaTime;
         if (temporizador > 0f) return;
+        float centro = 0f;
+        var fondoGo = GameObject.Find("Fondo");
+        if (fondoGo != null && fondoGo.GetComponent<SpriteRenderer>() != null) centro = fondoGo.GetComponent<SpriteRenderer>().bounds.center.x;
         int vivos = 0;
         bool izquierdaOcupada = false, derechaOcupada = false;
         foreach (var a in FindObjectsByType<EnemigoArquero>(FindObjectsSortMode.None))
         {
             if (a.Muerto) continue;
             vivos++;
-            if (a.transform.position.x < cam.transform.position.x) izquierdaOcupada = true; else derechaOcupada = true;
+            if (a.transform.position.x < centro) izquierdaOcupada = true; else derechaOcupada = true;
         }
         if (vivos >= maximoVivos) { temporizador = 0.5f; return; }
         // Un arquero en cada extremo: si uno ya está en un lado, el nuevo sale por el otro.

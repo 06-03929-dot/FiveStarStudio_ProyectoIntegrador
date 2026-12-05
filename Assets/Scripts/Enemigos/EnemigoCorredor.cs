@@ -47,6 +47,7 @@ public class EnemigoCorredor : MonoBehaviour, IEnemigoGolpeable
         animator = GetComponent<Animator>();
         sprite = GetComponent<SpriteRenderer>();
         murther = FindFirstObjectByType<MurtherVida>();
+        volumenSonido = AudioJuego.VolumenEnemigo * 0.6f;       // el Corredor suena un poco más bajo que los demás
         sonido = AudioJuego.Fuente(gameObject, AudioJuego.Clip("Corredor"), true, 0f);
         sonido.Play();
     }

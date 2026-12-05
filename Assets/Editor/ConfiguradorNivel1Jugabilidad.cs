@@ -18,7 +18,7 @@ public static class ConfiguradorNivel1Jugabilidad
     const string RutaRig = Modelos + "Muther_rig_IK.fbx";
     const string RutaColumna = "Assets/Fondos/columna nivel 1/ColumnaFinal.fbx";
     const string RutaMaterialColumna = "Assets/Fondos/columna nivel 1/Columna.mat";
-    const string VideoCorredor = "Assets/Cinematicas GameOver/GameOver_Corredor.mp4";
+    const string VideoCorredor = "Assets/Cinematicas GameOver/Game+over+Corredor+2.mp4";
     const string VideoColumna = "Assets/Cinematicas GameOver/GameOver_Columna.mp4";
 
     const float AltoCorredor = 2.7f;      // alto típico visible del Corredor (Murther mide 1.95)
@@ -76,6 +76,7 @@ public static class ConfiguradorNivel1Jugabilidad
         var puno = CopiarClip(Modelos + "Puñetazo.fbx", "Puno", false);
         var alterno = CopiarClip(Modelos + "PuñetazoAlternado.fbx", "PunoAlt", false);
         ArmarControlador(idle, run, salto, puno, alterno);
+        ConfiguradorPlumilla.AgregarEstados();          // plumilla y proyectiles: se rehacen junto con el controlador
     }
 
     static void Recortar(string ruta, string nombre, float desde, float hasta, bool bucle)
@@ -103,7 +104,7 @@ public static class ConfiguradorNivel1Jugabilidad
 
     // Copia la animación a un .anim cuyas rutas coinciden con la jerarquía del modelo del personaje
     // (los archivos con una malla extra, como los puñetazos, traen un nivel de carpeta de más).
-    static AnimationClip CopiarClip(string ruta, string nombre, bool bucle)
+    public static AnimationClip CopiarClip(string ruta, string nombre, bool bucle)
     {
         var origen = AssetDatabase.LoadAllAssetsAtPath(ruta).OfType<AnimationClip>()
             .FirstOrDefault(c => !c.name.StartsWith("__preview__"));

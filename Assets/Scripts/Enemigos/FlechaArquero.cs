@@ -15,6 +15,9 @@ public class FlechaArquero : MonoBehaviour
     const float AnguloPuntaDelDibujo = 153f;
 
     Vector3 direccion;
+    Collider2D[] columnas;
+    Bounds plataforma;
+    bool hayPlataforma;
     MurtherVida murther;
     Camera cam;
     bool terminada;
@@ -45,8 +48,37 @@ public class FlechaArquero : MonoBehaviour
 
     void Start()
     {
+        volumenGolpe = volumenFalla = AudioJuego.VolumenEnemigo;
         cam = Camera.main;
         murther = FindFirstObjectByType<MurtherVida>();
+        // Obstáculos que frenan la flecha: las columnas que caen y la plataforma (el cuerpo entero, no solo su cara de arriba).
+        var cols = FindObjectsByType<ColumnaTrampa>(FindObjectsSortMode.None);
+        columnas = new Collider2D[cols.Length];
+        for (int i = 0; i < cols.Length; i++) columnas[i] = cols[i].GetComponent<Collider2D>();
+        var plat = GameObject.Find("Plataforma");
+        if (plat != null)
+        {
+            Bounds b = default; bool primero = true;
+            foreach (var r in plat.GetComponentsInChildren<Renderer>(false))
+            {
+                if (primero) { b = r.bounds; primero = false; } else b.Encapsulate(r.bounds);
+            }
+            if (!primero)
+            {
+                // El borde inferior es una punta en V: se usa el 65 % de arriba para no frenar flechas que pasan por los lados bajos.
+                float alto = b.size.y * 0.65f;
+                plataforma = new Bounds(new Vector3(b.center.x, b.max.y - alto * 0.5f, 0f), new Vector3(b.size.x, alto, 100f));
+                hayPlataforma = true;
+            }
+        }
+    }
+
+    bool Bloqueada(Vector3 punta)
+    {
+        if (hayPlataforma && plataforma.Contains(new Vector3(punta.x, punta.y, 0f))) return true;
+        foreach (var c in columnas)
+            if (c != null && c.enabled && c.OverlapPoint(punta)) return true;
+        return false;
     }
 
     void Update()
@@ -54,6 +86,7 @@ public class FlechaArquero : MonoBehaviour
         if (terminada) return;
         transform.position += direccion * (velocidad * Time.deltaTime);
         Vector3 punta = transform.position;
+        if (Bloqueada(punta)) { Terminar(false); return; }      // choca con una columna o con la plataforma
 
         if (murther != null && !murther.Muerto)
         {

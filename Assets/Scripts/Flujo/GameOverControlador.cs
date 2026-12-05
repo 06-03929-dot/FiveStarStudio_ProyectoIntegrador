@@ -12,6 +12,7 @@ public class GameOverControlador : MonoBehaviour
     public VideoClip videoColumna;
     public VideoClip videoArquero;           // nivel 2: flechas
     public VideoClip videoVentana;           // nivel 2: luz de las ventanas
+    public VideoClip videoWendigo;           // nivel 3: mordida del Wendigo
     public float pausaAntes = 0.35f;
     public float saltarDespuesDe = 1f;
     public string escenaAlTerminar = "MenuPrincipal";
@@ -26,17 +27,20 @@ public class GameOverControlador : MonoBehaviour
         IntroLogos.SaltarIntro = true;      // regresa directo al menú (sin la intro de Five Star)
         foreach (var g in FindObjectsByType<GeneradorCorredores>(FindObjectsSortMode.None)) g.enabled = false;
         foreach (var g in FindObjectsByType<GeneradorArqueros>(FindObjectsSortMode.None)) g.enabled = false;
+        foreach (var g in FindObjectsByType<GeneradorWendigo>(FindObjectsSortMode.None)) g.enabled = false;
         foreach (var l in FindObjectsByType<LuzAtaqueNivel2>(FindObjectsSortMode.None)) l.enabled = false;
         // Callar música, pasos y enemigos: la cinemática trae su propio audio.
         foreach (var fuente in FindObjectsByType<AudioSource>(FindObjectsSortMode.None)) fuente.Stop();
         foreach (var pasos in FindObjectsByType<MurtherAudio>(FindObjectsSortMode.None)) pasos.enabled = false;
         foreach (var corredor in FindObjectsByType<EnemigoCorredor>(FindObjectsSortMode.None)) corredor.gameObject.SetActive(false);
         foreach (var arquero in FindObjectsByType<EnemigoArquero>(FindObjectsSortMode.None)) arquero.gameObject.SetActive(false);
+        foreach (var w in FindObjectsByType<EnemigoWendigo>(FindObjectsSortMode.None)) w.gameObject.SetActive(false);
         foreach (var flecha in FindObjectsByType<FlechaArquero>(FindObjectsSortMode.None)) flecha.gameObject.SetActive(false);
         VideoClip clip = videoCorredor;
         if (causa == CausaMuerte.Columna) clip = videoColumna;
         else if (causa == CausaMuerte.Arquero) clip = videoArquero;
         else if (causa == CausaMuerte.Ventana) clip = videoVentana;
+        else if (causa == CausaMuerte.Wendigo) clip = videoWendigo;
         StartCoroutine(Rutina(clip));
     }
 

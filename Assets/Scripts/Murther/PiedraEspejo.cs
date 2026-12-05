@@ -19,7 +19,8 @@ public class PiedraEspejo : MonoBehaviour
     static readonly Reflejo Wendigo = new Reflejo { textura = "Piedra/wendigo", uv = Rect.MinMaxRect(450f / 1280f, 1f - 420f / 720f, 870f / 1280f, 1f) };
     static readonly Reflejo Murther = new Reflejo { textura = "VidaMurther/vida_00", uv = Rect.MinMaxRect(360f / 1280f, 1f - 620f / 720f, 960f / 1280f, 1f - 20f / 720f) };
 
-    static Texture2D texPiedra, texVidrio;
+    static Texture2D[] texCuerpo = new Texture2D[3];      // cuerpo de cada piedra (forma de la animación de la llave)
+    static Sprite[] sprMascara = new Sprite[3];           // zona de cristal donde se ve el reflejo
     Transform lienzo;
     Text titulo;
     readonly RectTransform[] iconos = new RectTransform[3];
@@ -48,7 +49,7 @@ public class PiedraEspejo : MonoBehaviour
     {
         // Piedras de niveles anteriores en su sitio.
         for (int i = 0; i < Obtenidas; i++)
-            iconos[i] = Piedra(lienzo, "Icono " + (i + 1), IconoPos(i), 104f, ReflejoFinal(i + 1));
+            iconos[i] = Piedra(lienzo, "Icono " + (i + 1), IconoPos(i), 104f, ReflejoFinal(i + 1), i);
     }
 
     static Vector2 IconoPos(int i) { return new Vector2(88f + i * 118f, 82f); }   // abajo a la izquierda (ancla inferior izquierda)
@@ -71,13 +72,14 @@ public class PiedraEspejo : MonoBehaviour
 
     IEnumerator Presentar(int nivel)
     {
+        formaGrande = Mathf.Clamp(nivel - 1, 0, 2);
         var velo = Imagen(lienzo, "Velo", null, Vector2.zero, Vector2.zero, true);
         var rv = velo.rectTransform;
         rv.anchorMin = Vector2.zero; rv.anchorMax = Vector2.one; rv.offsetMin = rv.offsetMax = Vector2.zero;
         velo.color = new Color(0f, 0f, 0f, 0f);
 
         titulo = TextoTitulo(lienzo, "PIEDRA " + nivel + " DE 3");
-        var grande = Piedra(lienzo, "Piedra grande", Vector2.zero, 560f, ReflejoInicial(nivel));
+        var grande = Piedra(lienzo, "Piedra grande", Vector2.zero, 560f, ReflejoInicial(nivel), nivel - 1);
         grande.anchorMin = grande.anchorMax = new Vector2(0.5f, 0.5f);
         grande.anchoredPosition = new Vector2(0f, 20f);
         var grupo = grande.gameObject.AddComponent<CanvasGroup>();
@@ -124,7 +126,7 @@ public class PiedraEspejo : MonoBehaviour
         Destroy(grande.gameObject);
         Destroy(titulo.gameObject);
         Destroy(velo.gameObject);
-        iconos[nivel - 1] = Piedra(lienzo, "Icono " + nivel, destino, 104f, ReflejoFinal(nivel));
+        iconos[nivel - 1] = Piedra(lienzo, "Icono " + nivel, destino, 104f, ReflejoFinal(nivel), nivel - 1);
         Ocupada = false;
     }
 
@@ -137,44 +139,53 @@ public class PiedraEspejo : MonoBehaviour
     {
         var cont = piedra.Find("Reflejo").GetComponent<CanvasGroup>();
         for (float t = 0f; t < 0.4f; t += Time.unscaledDeltaTime) { cont.alpha = 1f - t / 0.4f; yield return null; }
-        PonerReflejos(piedra.Find("Reflejo"), piedra.sizeDelta.x, nuevos);
+        PonerReflejos(piedra.Find("Reflejo"), piedra.sizeDelta.x, nuevos, formaGrande);
         for (float t = 0f; t < 0.5f; t += Time.unscaledDeltaTime) { cont.alpha = t / 0.5f; yield return null; }
         cont.alpha = 1f;
     }
 
     // ---------- Dibujo de la piedra ----------
 
-    // Piedra (anillo oscuro agrietado + cristal plateado) con su reflejo dentro y un brillo de vidrio encima.
-    static RectTransform Piedra(Transform padre, string nombre, Vector2 pos, float tam, Reflejo[] reflejos)
+    // Piedra con la forma de la animación de la llave (1: arco de "la puerta", 2: gota, 3: redonda), de cristal ámbar,
+    // con el reflejo del enemigo dentro y un brillo encima.
+    static RectTransform Piedra(Transform padre, string nombre, Vector2 pos, float tam, Reflejo[] reflejos, int forma)
     {
-        if (texPiedra == null) CrearTexturas();
-        var raiz = Imagen(padre, nombre, texPiedra, pos, new Vector2(tam, tam), true);
+        if (texCuerpo[0] == null) CrearTexturas();
+        forma = Mathf.Clamp(forma, 0, 2);
+        var raiz = Imagen(padre, nombre, texCuerpo[forma], pos, new Vector2(tam, tam), true);
         var rt = raiz.rectTransform;
         rt.anchorMin = rt.anchorMax = Vector2.zero;       // esquina inferior izquierda; la grande se re-ancla al centro
         rt.anchoredPosition = pos;
 
-        var cont = new GameObject("Reflejo", typeof(RectTransform), typeof(CanvasGroup));
+        // El reflejo solo se ve dentro del cristal de la piedra (máscara con su forma).
+        var cont = new GameObject("Reflejo", typeof(RectTransform), typeof(CanvasGroup), typeof(Image), typeof(Mask));
         cont.transform.SetParent(rt, false);
         var rc = (RectTransform)cont.transform;
         rc.anchorMin = rc.anchorMax = rc.pivot = new Vector2(0.5f, 0.5f);
         rc.sizeDelta = new Vector2(tam, tam);
         rc.anchoredPosition = Vector2.zero;
-        PonerReflejos(rc, tam, reflejos);
-
-        var vidrio = Imagen(rt, "Vidrio", texVidrio, Vector2.zero, new Vector2(tam, tam), false);
-        vidrio.rectTransform.anchorMin = vidrio.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-        vidrio.rectTransform.anchoredPosition = Vector2.zero;
+        var mascara = cont.GetComponent<Image>();
+        mascara.sprite = sprMascara[forma];
+        mascara.raycastTarget = false;
+        cont.GetComponent<Mask>().showMaskGraphic = false;
+        PonerReflejos(rc, tam, reflejos, forma);
         return rt;
     }
 
-    static void PonerReflejos(Transform cont, float tam, Reflejo[] reflejos)
+    int formaGrande;
+
+    // Cada enemigo se ajusta al cristal de su piedra (cuadrado inscrito en la forma), sin cortarse.
+    static void PonerReflejos(Transform cont, float tam, Reflejo[] reflejos, int forma)
     {
         for (int i = cont.childCount - 1; i >= 0; i--) Destroy(cont.GetChild(i).gameObject);
         int n = reflejos.Length;
-        float lado = n == 1 ? tam * 0.74f : tam * 0.42f;
+        float[] ladoUno = { 0.42f, 0.335f, 0.463f };           // arco, gota, redonda
+        float[] alturaUno = { -0.07f, -0.10f, 0f };
+        forma = Mathf.Clamp(forma, 0, 2);
+        float lado = n == 1 ? tam * ladoUno[forma] : tam * 0.19f;
         Vector2[] sitios = n == 1
-            ? new[] { Vector2.zero }
-            : new[] { new Vector2(-tam * 0.19f, -tam * 0.15f), new Vector2(tam * 0.19f, -tam * 0.15f), new Vector2(0f, tam * 0.19f) };
+            ? new[] { new Vector2(0f, tam * alturaUno[forma]) }
+            : new[] { new Vector2(-tam * 0.1f, -tam * 0.075f), new Vector2(tam * 0.1f, -tam * 0.075f), new Vector2(0f, tam * 0.115f) };
         for (int i = 0; i < n; i++)
         {
             var tex = Resources.Load<Texture2D>(reflejos[i].textura);
@@ -183,7 +194,7 @@ public class PiedraEspejo : MonoBehaviour
             img.rectTransform.anchoredPosition = sitios[i];
             var r = reflejos[i].uv;
             img.uvRect = new Rect(r.xMax, r.y, -r.width, r.height);       // el espejo invierte la imagen
-            img.color = new Color(0.93f, 0.96f, 1f, 0.95f);
+            img.color = new Color(1f, 0.9f, 0.72f, 0.95f);       // tinte ámbar de la piedra
         }
     }
 
@@ -223,66 +234,74 @@ public class PiedraEspejo : MonoBehaviour
         return t;
     }
 
-    // Texturas procedurales: roca oscura agrietada con el centro de cristal plateado, y el brillo del vidrio.
+    // Distancia con signo al borde de cada forma (negativa dentro), en coordenadas de -1 a 1.
+    static float Forma(int f, float x, float y)
+    {
+        if (f == 0)                                    // arco: rectángulo con la parte de arriba redonda
+        {
+            if (y > 0.25f) return Mathf.Sqrt(x * x + (y - 0.25f) * (y - 0.25f)) - 0.56f;
+            return Mathf.Max(Mathf.Abs(x) - 0.56f, Mathf.Abs(y + 0.3f) - 0.55f);
+        }
+        if (f == 1)                                    // gota
+        {
+            if (y < -0.2f) return Mathf.Sqrt(x * x + (y + 0.2f) * (y + 0.2f)) - 0.6f;
+            float t = (y + 0.2f) / 1.1f;
+            if (t >= 1f) return y - 0.9f + Mathf.Abs(x);
+            return Mathf.Abs(x) - 0.6f * Mathf.Pow(1f - t, 1.4f);
+        }
+        return Mathf.Sqrt(x * x + y * y) - 0.78f;      // redonda
+    }
+
+    // Texturas procedurales: cuerpo de piedra ámbar (borde oscuro biselado, cristal en el centro, brillo)
+    // y la máscara de su cristal.
     static void CrearTexturas()
     {
         const int N = 256;
-        var pied = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        var vid = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        var a = new Color[N * N];
-        var b = new Color[N * N];
         float c = (N - 1) * 0.5f;
-        for (int y = 0; y < N; y++)
-            for (int x = 0; x < N; x++)
-            {
-                float dx = (x - c) / c, dy = (y - c) / c;
-                float ang = Mathf.Atan2(dy, dx);
-                float r = Mathf.Sqrt(dx * dx + dy * dy);
-                // Borde irregular de roca.
-                float borde = 0.97f - 0.05f * Mathf.PerlinNoise(Mathf.Cos(ang) * 1.6f + 5f, Mathf.Sin(ang) * 1.6f + 5f)
-                              - 0.02f * Mathf.PerlinNoise(Mathf.Cos(ang) * 5f + 9f, Mathf.Sin(ang) * 5f + 9f);
-                float interior = 0.76f;
-                Color px = Color.clear;
-                Color vc = Color.clear;
-                if (r <= borde)
+        for (int f = 0; f < 3; f++)
+        {
+            var cuerpo = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var mask = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var a = new Color[N * N];
+            var m = new Color[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
                 {
-                    float ruido = Mathf.PerlinNoise(x * 0.05f, y * 0.05f) * 0.6f + Mathf.PerlinNoise(x * 0.2f, y * 0.2f) * 0.4f;
-                    if (r > interior)
+                    float dx = (x - c) / c, dy = (y - c) / c;
+                    float d = Forma(f, dx, dy) * 0.5f * N;                       // en píxeles
+                    float afuera = Mathf.Clamp01(0.5f - d);                      // borde suavizado
+                    Color px = Color.clear;
+                    if (afuera > 0f)
                     {
-                        float v = 0.07f + 0.17f * ruido;
-                        float fis = Mathf.PerlinNoise(x * 0.09f + 40f, y * 0.09f + 40f);
-                        if (Mathf.Abs(fis - 0.5f) < 0.018f) v = 0.01f;                 // fisuras negras
-                        float luz = Mathf.Clamp01(0.5f - dy * 0.5f + dx * -0.15f);      // arriba-izquierda más claro
-                        px = new Color(v + 0.05f * luz, v + 0.045f * luz, v + 0.04f * luz, 1f);
-                        if (r > borde - 0.02f) px = Color.Lerp(px, Color.black, 0.8f);
+                        float ruido = Mathf.PerlinNoise(x * 0.04f + f * 7f, y * 0.04f) * 0.6f + Mathf.PerlinNoise(x * 0.18f, y * 0.18f) * 0.4f;
+                        float grosor = -d;                                       // píxeles hacia adentro
+                        Color marron = Color.Lerp(new Color(0.24f, 0.15f, 0.09f), new Color(0.62f, 0.42f, 0.2f), Mathf.Clamp01(0.5f + dy * 0.45f + (ruido - 0.5f) * 0.4f));
+                        if (grosor < 6f) marron = Color.Lerp(new Color(0.07f, 0.05f, 0.04f), marron, grosor / 6f);   // contorno de tinta
+                        if (grosor > 16f)
+                        {
+                            // cristal oscuro donde va el reflejo
+                            float v = Mathf.Lerp(0.16f, 0.08f, Mathf.Clamp01(0.5f - dy * 0.5f));
+                            marron = new Color(v * 1.15f, v, v * 0.8f, 1f);
+                        }
+                        px = new Color(marron.r, marron.g, marron.b, afuera);
                     }
-                    else
-                    {
-                        // Espejo: plateado, más claro arriba a la izquierda.
-                        float d = Mathf.Clamp01(1f - (dx * -0.45f + dy * 0.55f + 1f) * 0.5f);
-                        float v = Mathf.Lerp(0.9f, 0.52f, d) - 0.04f * ruido;
-                        px = new Color(v * 0.97f, v, v * 1.03f, 1f);
-                        float aro = Mathf.InverseLerp(interior, interior - 0.06f, r);   // sombra interior junto al borde
-                        px = Color.Lerp(px, new Color(0.15f, 0.16f, 0.18f, 1f), Mathf.Clamp01(aro) * 0.7f);
-                    }
+                    a[y * N + x] = px;
+                    m[y * N + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f - (d + 16f)));
                 }
-                a[y * N + x] = px;
-
-                // Vidrio: viñeta suave y brillo en arco arriba a la izquierda (solo dentro del espejo).
-                if (r < interior)
+            // Brillo de vidrio arriba a la izquierda, dentro del cristal.
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
                 {
-                    float alfa = 0f;
-                    float rb = Mathf.Sqrt((dx + 0.33f) * (dx + 0.33f) + (dy - 0.36f) * (dy - 0.36f));
-                    if (rb < 0.3f) alfa = Mathf.Max(alfa, 0.5f * (1f - rb / 0.3f));
-                    float arco = Mathf.Abs(r - 0.66f);
-                    if (arco < 0.025f && dx < -0.1f && dy > 0.05f) alfa = Mathf.Max(alfa, 0.55f * (1f - arco / 0.025f));
-                    vc = new Color(1f, 1f, 1f, alfa);
+                    if (m[y * N + x].a < 0.5f) continue;
+                    float dx = (x - c) / c + 0.3f, dy = (y - c) / c - 0.34f;
+                    float r = Mathf.Sqrt(dx * dx * 1.8f + dy * dy);
+                    float brillo = r < 0.22f ? 0.5f * (1f - r / 0.22f) : 0f;
+                    if (brillo > 0f) a[y * N + x] = Color.Lerp(a[y * N + x], Color.white, brillo);
                 }
-                b[y * N + x] = vc;
-            }
-        pied.SetPixels(a); pied.Apply(false);
-        vid.SetPixels(b); vid.Apply(false);
-        texPiedra = pied;
-        texVidrio = vid;
+            cuerpo.SetPixels(a); cuerpo.Apply(false);
+            mask.SetPixels(m); mask.Apply(false);
+            texCuerpo[f] = cuerpo;
+            sprMascara[f] = Sprite.Create(mask, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 100f);
+        }
     }
 }

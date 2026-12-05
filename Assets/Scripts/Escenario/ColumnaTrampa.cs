@@ -67,8 +67,55 @@ public class ColumnaTrampa : MonoBehaviour
         sonido = AudioJuego.Fuente(gameObject, null, false, 1f);
     }
 
+    public bool Rota { get; private set; }
+
+    // Ataque del Wendigo: la columna se cuartea como al golpear el suelo, tiembla, se rompe en pedazos y se regenera.
+    public void Romper(float regeneraEn)
+    {
+        if (Rota) return;
+        StartCoroutine(RomperYRegenerar(regeneraEn));
+    }
+
+    System.Collections.IEnumerator RomperYRegenerar(float regeneraEn)
+    {
+        Rota = true;
+        // El golpe de la cabeza la hace bajar un poco para que se vea y se abren sus grietas (las mismas del suelo).
+        float arriba = alturaArriba, abajo = alturaArriba - 3.2f;
+        for (float s0 = 0f; s0 < 0.25f; s0 += Time.deltaTime)
+        {
+            rb.position = new Vector2(baseX, Mathf.Lerp(arriba, abajo, s0 / 0.25f));
+            yield return null;
+        }
+        rb.position = new Vector2(baseX, abajo);
+        grietaT = 0f; borradoT = -1f;                                  // se abren las grietas
+        for (float s = 0f; s < 0.7f; s += Time.deltaTime)               // tiembla
+        {
+            if (visual != null) visual.localPosition = visualBase + new Vector3(Mathf.Sin(Time.time * 80f) * temblor * 1.6f, 0f, 0f);
+            yield return null;
+        }
+        var zona = new Bounds(new Vector3(baseX, abajo + 1.5f, 0f), new Vector3(caja.size.x, 3f, 0.5f));
+        var piezas = GetComponentsInChildren<Renderer>();
+        Material mat = null;
+        foreach (var r in piezas) { if (mat == null && !(r is SpriteRenderer)) mat = r.sharedMaterial; r.enabled = false; }
+        caja.enabled = false;
+        grietaT = -1f; borradoT = -1f;
+        Fragmento.Esparcir(zona, mat, 12, 0.5f);
+        yield return new WaitForSeconds(regeneraEn);
+        // Regenerada: vuelve entera arriba y retoma su ciclo.
+        foreach (var r in piezas) if (!(r is SpriteRenderer sr && sr == grietas)) r.enabled = true;
+        caja.enabled = true;
+        grietaT = -1f; borradoT = -1f;
+        if (grietas != null) grietas.enabled = false;
+        if (visual != null) visual.localPosition = visualBase;
+        rb.position = new Vector2(baseX, arriba);
+        FaseActual = Fase.Arriba;
+        t = 0f;
+        Rota = false;
+    }
+
     void FixedUpdate()
     {
+        if (Rota) return;
         t += Time.fixedDeltaTime;
         float y = alturaArriba;
         switch (FaseActual)
@@ -97,7 +144,7 @@ public class ColumnaTrampa : MonoBehaviour
     void Update()
     {
         ActualizarGrietas();
-        if (visual == null) return;
+        if (visual == null || Rota) return;
         bool avisando = FaseActual == Fase.Arriba && t >= esperaArriba - avisoDuracion;
         float dx = avisando ? Mathf.Sin(Time.time * 70f) * temblor : 0f;
         visual.localPosition = visualBase + new Vector3(dx, 0f, 0f);
@@ -143,6 +190,7 @@ public class ColumnaTrampa : MonoBehaviour
 
     void RevisarAplastamiento(float baseColumna)
     {
+        if (Rota) return;
         if (murther == null || murther.Muerto) return;
         Vector3 p = murther.transform.position;
         float mitad = caja.size.x * 0.5f + mediaAnchuraMurther;

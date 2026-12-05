@@ -3,6 +3,9 @@ using UnityEngine;
 // Música y sonidos del juego, en Assets/Resources/Audio (copiados de la carpeta "Musica" del equipo).
 public static class AudioJuego
 {
+    // Todos los sonidos de enemigos (Corredor, Arquero y Wendigo) están normalizados al mismo nivel y suenan con este volumen.
+    public const float VolumenEnemigo = 0.8f;
+
     public static AudioClip Clip(string nombre)
     {
         var clip = Resources.Load<AudioClip>("Audio/" + nombre);

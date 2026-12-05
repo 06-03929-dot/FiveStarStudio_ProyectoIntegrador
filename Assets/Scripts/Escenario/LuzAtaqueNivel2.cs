@@ -16,13 +16,20 @@ public class LuzAtaqueNivel2 : MonoBehaviour
     public float espera = 3f;                  // desde que empieza el nivel
     public float duracionParpadeo = 3f;        // aviso: las ventanas y los rayos parpadean
     public float duracionLuz = 2f;             // los rayos se mantienen encendidos (y matan) solo este tiempo
-    public float descanso = 5f;                // sin rayos: espera para que vuelva a salir el ataque
+    public float descanso = 8f;                // sin rayos: espera para que vuelva a salir el ataque
     public float periodoParpadeo = 0.24f;
+    public bool soloTrasMordida;               // nivel 3: el ataque sale 5 s después de cada mordida del Wendigo (no por tiempo)
+    public float esperaTrasMordida = 5f;
+    public bool ocultarVentanasEnReposo;       // nivel 3: antes del primer aviso se ve el bosque en vez del "vacío"
     public float umbralLetal = 0.02f;          // todo el margen de la luz (hasta el borde más tenue) mata de inmediato
     public float margenRefugio = 0.2f;         // cuánto por debajo del borde de la plataforma cuenta como encima
 
+    public static bool Ejecutando { get; private set; }       // nivel 3: el ataque (aviso y luz) está en curso
     public bool LuzActiva { get; private set; }     // los rayos están encendidos: tocarlos mata
-    float inicio;
+    float inicio, inicioSecuencia = -1f, lanzarEn = -1f;
+    AudioSource fuenteSonido;
+    AudioClip sonidoLuz;
+    int cicloSonado = -1;
     MurtherVida murther;
     MurtherController control;
     CapsuleCollider2D cuerpo;
@@ -36,20 +43,62 @@ public class LuzAtaqueNivel2 : MonoBehaviour
             control = murther.GetComponent<MurtherController>();
             cuerpo = murther.GetComponent<CapsuleCollider2D>();
         }
-        Poner(false, false);
+        Poner(false, false, true);
+        sonidoLuz = AudioJuego.Clip("LuzAtaque");                       // Musica/LIght atac nivel 2
+        fuenteSonido = AudioJuego.Fuente(gameObject, null, false, 1f);
+        if (soloTrasMordida) EnemigoWendigo.Mordio += AlMorder;
+    }
+
+    void OnDestroy() { EnemigoWendigo.Mordio -= AlMorder; Ejecutando = false; }
+    void OnDisable() { Ejecutando = false; }
+
+    void AlMorder()
+    {
+        if (!enabled || inicioSecuencia >= 0f || lanzarEn >= 0f) return;     // ya hay un ataque en curso o programado
+        lanzarEn = Time.time + esperaTrasMordida;
+    }
+
+    void Sonar() { if (sonidoLuz != null && fuenteSonido != null) fuenteSonido.PlayOneShot(sonidoLuz, 0.9f); }
+
+    // Nivel 3: parpadeo, luz y vuelta al reposo, una sola vez por mordida.
+    void ActualizarPorMordida()
+    {
+        LuzActiva = false;
+        if (inicioSecuencia < 0f)
+        {
+            // Si el Wendigo está fuera (asomando o saliendo por la ventana), el ataque espera a que se vaya.
+            if (lanzarEn >= 0f && Time.time >= lanzarEn && !EnemigoWendigo.HayApariciones) { inicioSecuencia = Time.time; lanzarEn = -1f; Ejecutando = true; Sonar(); }
+            else { Poner(false, false, true); return; }
+        }
+        float c = Time.time - inicioSecuencia;
+        if (c < duracionParpadeo)
+        {
+            bool encendida = Mathf.FloorToInt(c / (periodoParpadeo * 0.5f)) % 2 == 0;
+            Poner(encendida, encendida);
+        }
+        else if (c < duracionParpadeo + duracionLuz)
+        {
+            Poner(true, true);
+            LuzActiva = true;
+            RevisarMurther();
+        }
+        else { inicioSecuencia = -1f; Ejecutando = false; Poner(false, false, true); }
     }
 
     void Update()
     {
+        if (soloTrasMordida) { ActualizarPorMordida(); return; }
         float t = Time.time - inicio;
         LuzActiva = false;
-        if (t < espera) { Poner(false, false); return; }
+        if (t < espera) { Poner(false, false, true); return; }
 
         // Ciclo: parpadeo (aviso) -> luz 2 s (mortal) -> descanso -> parpadeo ...
         // Las ventanas quedan blancas después del primer aviso.
         float ciclo = duracionParpadeo + duracionLuz + descanso;
         float c = (t - espera) % Mathf.Max(0.1f, ciclo);
         bool primerCiclo = t - espera < ciclo;
+        int numeroCiclo = Mathf.FloorToInt((t - espera) / Mathf.Max(0.1f, ciclo));
+        if (numeroCiclo != cicloSonado) { cicloSonado = numeroCiclo; Sonar(); }     // suena mientras se ejecuta el ataque
         if (c < duracionParpadeo)
         {
             bool encendida = Mathf.FloorToInt(c / (periodoParpadeo * 0.5f)) % 2 == 0;
@@ -64,9 +113,13 @@ public class LuzAtaqueNivel2 : MonoBehaviour
         else Poner(true, false);
     }
 
-    void Poner(bool blancas, bool luzVisible)
+    void Poner(bool blancas, bool luzVisible, bool reposo = false)
     {
-        if (ventanas != null) ventanas.sprite = blancas ? ventanaBlanca : ventanaVacia;
+        if (ventanas != null)
+        {
+            ventanas.sprite = blancas ? ventanaBlanca : ventanaVacia;
+            ventanas.enabled = !(reposo && ocultarVentanasEnReposo);
+        }
         if (luz != null) luz.enabled = luzVisible;
     }
 

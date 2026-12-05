@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum CausaMuerte { Corredor, Columna, Arquero, Ventana }
+public enum CausaMuerte { Corredor, Columna, Arquero, Ventana, Wendigo }
 
 // Vida de Murther (40 % máximo, según el diseño). Al llegar a 0, o ante un golpe mortal,
 // se muestra la cinemática de Game Over que corresponde a la causa.

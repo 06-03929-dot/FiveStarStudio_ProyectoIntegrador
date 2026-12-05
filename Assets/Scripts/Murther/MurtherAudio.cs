@@ -26,7 +26,7 @@ public class MurtherAudio : MonoBehaviour
         control.Salto += AlSaltar;
 
         string escena = SceneManager.GetActiveScene().name;
-        if (escena == "Nivel1" || escena == "Nivel2")           // Musica/Nivel1 y Musica/Nivel 2
+        if (escena == "Nivel1" || escena == "Nivel2" || escena == "Nivel3")   // Musica/Nivel1, Nivel 2 y Nivel3
         {
             var musica = AudioJuego.Fuente(new GameObject("Música del nivel"), AudioJuego.Clip(escena), true, volumenMusica);
             musica.Play();
@@ -37,11 +37,18 @@ public class MurtherAudio : MonoBehaviour
 
     void AlSaltar(TipoSalto tipo)
     {
+        if (ProgresoDelNivel.VideoLlave || PiedraEspejo.Ocupada) return;
         if (salto != null) efectos.PlayOneShot(salto, volumenSalto);
     }
 
     void Update()
     {
+        if (ProgresoDelNivel.VideoLlave || PiedraEspejo.Ocupada)      // al tomar la llave no suena nada del personaje
+        {
+            if (pasos.isPlaying) pasos.Stop();
+            efectos.Stop();
+            return;
+        }
         bool avanzando = control.enabled && control.EnSuelo && Mathf.Abs(control.VelocidadX) > 1f;
         if (!avanzando)
         {

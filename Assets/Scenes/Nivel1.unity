@@ -2156,7 +2156,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1759a6c241f28274092923231909ebcc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameOverControlador
-  videoCorredor: {fileID: 32900000, guid: bac4d73e07aa9344abd8472ae1aa994c, type: 3}
+  videoCorredor: {fileID: 32900000, guid: ad9a795bd91c6de46a6a6e695bb47145, type: 3}
   videoColumna: {fileID: 32900000, guid: 5743ae60eb089aa47b6ea71a39155373, type: 3}
   pausaAntes: 0.35
   saltarDespuesDe: 1

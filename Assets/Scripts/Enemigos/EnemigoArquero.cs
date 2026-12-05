@@ -11,7 +11,7 @@ using UnityEngine;
 public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
 {
     public float vidaMaxima = 20f;
-    public float distanciaDelCentro = 0.82f;  // extremo del mapa: fracción de la mitad del ancho visible, a un lado del centro
+    public float margenExtremo = 3.2f;        // distancia al borde del mapa (queda quieto en el mundo, no sigue a Murther)
     public float altura = 5f;                 // altura fija en el mundo (parte alta del nivel)
     public float intervaloAtaque = 2.4f;      // pausa entre un disparo y el siguiente
     public float aturdidoTrasGolpe = 0.7f;
@@ -22,7 +22,7 @@ public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
     public float giroArriba = 12f;            // y hacia arriba (casi siempre apunta hacia abajo: está en lo alto)
     public float velocidadApuntado = 40f;     // grados por segundo: apunta despacio
     public float tolerarApuntado = 10f;       // diferencia de ángulo con la que ya puede soltar la flecha
-    public float tiempoCruce = 3f;            // lo que tarda en cambiar de lugar
+    public float tiempoCruce = 4.5f;          // lo que tarda en cambiar de lugar (recorre todo el mapa)
     public float profundidadV = 2.8f;         // cuánto baja el vértice de la V al cruzar
 
     public float Vida { get; private set; }
@@ -33,7 +33,8 @@ public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
     SpriteRenderer sprite;
     Camera cam;
     MurtherVida murther;
-    float desplazamientoX;                   // posición respecto al centro de la cámara (queda quieto en pantalla)
+    float desplazamientoX;                   // posición respecto al centro del mapa (fija en el mundo)
+    float centroMapaX;
     bool cruzando;
     float cruceT, cruceDesde, cruceHasta, cruceProfundidad;
     float aparecerT;
@@ -53,10 +54,15 @@ public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
 
     public void Iniciar(int ladoDeEntrada)
     {
-        // Aparece quieto en el aire, a un lado de la pantalla (-1 izquierda, +1 derecha), y ahí se queda.
+        // Aparece quieto en el aire en un extremo del mapa (-1 izquierda, +1 derecha) y ahí se queda: no sigue
+        // a Murther cuando éste avanza.
         if (cam == null) cam = Camera.main;
-        desplazamientoX = ladoDeEntrada * cam.orthographicSize * cam.aspect * distanciaDelCentro;
-        transform.position = new Vector3(cam.transform.position.x + desplazamientoX, altura, transform.position.z);
+        float mitad = 12f;
+        var fondo = GameObject.Find("Fondo");
+        var sr = fondo != null ? fondo.GetComponent<SpriteRenderer>() : null;
+        if (sr != null) { centroMapaX = sr.bounds.center.x; mitad = sr.bounds.extents.x; }
+        desplazamientoX = (ladoDeEntrada >= 0 ? 1 : -1) * (mitad - margenExtremo);
+        transform.position = new Vector3(centroMapaX + desplazamientoX, altura, transform.position.z);
         // Mira siempre hacia el interior: el del lado izquierdo mira a la derecha y el del derecho a la izquierda.
         mira = -(ladoDeEntrada >= 0 ? 1 : -1);
         PonerReposo();
@@ -98,7 +104,7 @@ public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
                 if (!atacando) PonerReposo();
             }
         }
-        p.x = cam.transform.position.x + desplazamientoX;
+        p.x = centroMapaX + desplazamientoX;
         p.y = y;
         transform.position = p;
         if (aparecerT < 1f && sprite != null)             // aparece desvaneciéndose
@@ -160,11 +166,19 @@ public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
         return new Vector2(mira * puntoDisparo.x * Mathf.Abs(transform.localScale.x), puntoDisparo.y * transform.localScale.y);
     }
 
+    // Solo dispara cuando está dentro de la vista: no ataca desde fuera de la pantalla.
+    bool EnPantalla()
+    {
+        if (cam == null) return true;
+        float mitad = cam.orthographicSize * cam.aspect;
+        return Mathf.Abs(transform.position.x - cam.transform.position.x) < mitad - 0.5f;
+    }
+
     void Atacar()
     {
         if (atacando) return;
         esperaAtaque -= Time.deltaTime;
-        if (cruzando || esperaAtaque > 0f || !MurtherAlFrente(out _, out _)) return;
+        if (cruzando || esperaAtaque > 0f || !EnPantalla() || !MurtherAlFrente(out _, out _)) return;
         if (Mathf.Abs(anguloActual - anguloObjetivo) > tolerarApuntado) return;      // primero termina de apuntar
         StartCoroutine(Disparo());
     }

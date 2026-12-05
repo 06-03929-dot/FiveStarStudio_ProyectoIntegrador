@@ -50,6 +50,13 @@ public class MurtherController : MonoBehaviour
     public float Direccion { get; private set; } = 1f;
     public float VelocidadX => rb.linearVelocity.x;
 
+    // Control externo de habilidades: congela el movimiento (recoger la plumilla), dash de la cabeza y caída con estocada.
+    [HideInInspector] public bool bloqueado;
+    [HideInInspector] public bool dashActivo;
+    [HideInInspector] public float dashVelocidad;
+    [HideInInspector] public bool caidaActiva;
+    public float velocidadCaida = 26f;
+
     Rigidbody2D rb;
     CapsuleCollider2D col;
     readonly RaycastHit2D[] impactos = new RaycastHit2D[8];
@@ -121,10 +128,11 @@ public class MurtherController : MonoBehaviour
     void Update()
     {
         entradaH = usarEntradaExterna ? entradaExterna : LeerHorizontal();
+        if (bloqueado || dashActivo || caidaActiva) entradaH = 0f;
         if (Mathf.Abs(entradaH) > 0.1f) Direccion = Mathf.Sign(entradaH);
         tiempoAvanzando = Mathf.Abs(entradaH) > 0.1f ? tiempoAvanzando + Time.deltaTime : 0f;
 
-        if (SaltoPresionado()) bufferT = tiempoBuffer;
+        if (SaltoPresionado() && !bloqueado && !dashActivo && !caidaActiva) bufferT = tiempoBuffer;
         if (SaltoSoltado()) cortarSalto = true;
 
         ActualizarModelo();
@@ -181,6 +189,10 @@ public class MurtherController : MonoBehaviour
 
         var v = rb.linearVelocity;
 
+        // Dash de la cabeza: avanza en línea recta sin caer. Caída con estocada: se lanza hacia abajo.
+        if (dashActivo) { rb.gravityScale = 0f; rb.linearVelocity = new Vector2(dashVelocidad, 0f); return; }
+        if (caidaActiva && !EnSuelo) { rb.gravityScale = gravedad; rb.linearVelocity = new Vector2(0f, -velocidadCaida); return; }
+
         float objetivo = entradaH * velocidad;
         float a = Mathf.Abs(objetivo) > 0.01f ? (EnSuelo ? aceleracion : aceleracionAire) : frenado;
         v.x = Mathf.MoveTowards(v.x, objetivo, a * dt);
@@ -204,7 +216,7 @@ public class MurtherController : MonoBehaviour
                 bufferT = 0f;
                 cortarSalto = false;
                 efectoT = 0f;
-                if (animator != null) animator.Play("Salto", 0, 0f);
+                if (animator != null) animator.Play(PlumillaEstado.Tiene ? "SaltoPlumilla" : "Salto", 0, 0f);
                 Salto?.Invoke(TipoSalto.Doble);
             }
         }
@@ -272,6 +284,7 @@ public class MurtherController : MonoBehaviour
         if (animator != null)
         {
             animator.SetBool("Aire", !EnSuelo);
+            animator.SetBool("Plumilla", PlumillaEstado.Tiene);
             // "Run" solo al mantener el avance; un toque corto o estar quieto deja el reposo.
             animator.SetFloat("Velocidad", Corriendo ? Mathf.Abs(rb.linearVelocity.x) : 0f);
         }
