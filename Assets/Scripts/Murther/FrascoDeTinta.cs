@@ -88,7 +88,7 @@ public class FrascoDeTinta : MonoBehaviour
             if (recargaConL && antes < costoRecarga && Tinta >= costoRecarga)
             {
                 var progreso = GetComponent<ProgresoDelNivel>();
-                if (progreso != null) progreso.Mostrar("Pulsa L para recargar tu vida", 3.5f);
+                if (progreso != null) progreso.Mostrar("Aumenta tu salud para evitar ser corrompido", 3.5f);
             }
         }
     }

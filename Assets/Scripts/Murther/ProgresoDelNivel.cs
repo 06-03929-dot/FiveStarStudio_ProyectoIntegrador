@@ -26,6 +26,7 @@ public class ProgresoDelNivel : MonoBehaviour
     bool cambiando;
     int nivel = 1;
     PiedraEspejo piedras;
+    Vector3 posLlave;                          // dónde queda la llave (después de la última columna)
 
     void Start()
     {
@@ -117,6 +118,7 @@ public class ProgresoDelNivel : MonoBehaviour
         }
         else x = fondo != null ? Mathf.Lerp(fondo.bounds.min.x, fondo.bounds.max.x, 0.65f) : transform.position.x + 6f;
         if (fondo != null) x = Mathf.Min(x, fondo.bounds.max.x - margenSalida - 1.2f);   // que no pase de nivel sin querer
+        posLlave = new Vector3(x, 3.9f, -0.4f);
         var llave = new GameObject("Llave de hueso").AddComponent<LlaveDeHueso>();
         llave.Iniciar(new Vector3(x, 0.95f + 1.4f, -0.4f), this);      // entra un poco más arriba y baja despacio
         Mostrar("¡Apareció la llave!", 3f);
@@ -139,8 +141,9 @@ public class ProgresoDelNivel : MonoBehaviour
         Mostrar("Tienes la llave. Ve al fondo, a la derecha", 4.5f);
     }
 
-    // Al tomar la llave: primero la animación de la llave (video completo) y luego la piedra del nivel con el
-    // reflejo de sus enemigos (en el nivel 3, los tres enemigos y al final Murther).
+    // Al tomar la llave: la animación de la llave se ve dentro del escenario, sin su fondo negro, después de la última
+    // columna, bajando despacio desde arriba; después la piedra del nivel sale de la ranura de la llave, la cámara
+    // se acerca a ella y se ve el reflejo de su enemigo (en el nivel 3, los tres enemigos y al final Murther).
     IEnumerator PresentarLlave()
     {
         var clip = Resources.Load<VideoClip>("Video/AnimacionLlave");
@@ -154,7 +157,8 @@ public class ProgresoDelNivel : MonoBehaviour
             yield return ReproducirVideo(clip, cortes[i], cortes[i + 1]);
             VideoLlave = false;
         }
-        if (piedras != null) piedras.Otorgar(nivel);     // terminar el nivel da la piedra de este nivel
+        if (piedras != null) piedras.Otorgar(nivel, new Vector2(0f, 60f));     // la piedra sale del centro de la llave
+        else CamaraNivel.Restablecer();
     }
 
     IEnumerator ReproducirVideo(VideoClip clip, float desde, float hasta)
@@ -182,34 +186,53 @@ public class ProgresoDelNivel : MonoBehaviour
         video.Prepare();
         for (float e = 0f; !video.isPrepared && e < 5f; e += Time.unscaledDeltaTime) yield return null;
 
+        // El video se ve completo y centrado, tal cual la animación, sin su fondo negro: la llave queda sobre el
+        // escenario oscurecido (el negro del video es transparente).
         var lienzo = new GameObject("Pantalla animación llave", typeof(Canvas));
         lienzo.transform.SetParent(go.transform, false);
         var canvas = lienzo.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 4000;
-        var negro = new GameObject("Negro", typeof(RectTransform), typeof(Image));
-        Estirar(negro, lienzo.transform);
-        negro.GetComponent<Image>().color = Color.black;
+        var velo = new GameObject("Velo", typeof(RectTransform), typeof(Image));
+        Estirar(velo, lienzo.transform);
+        velo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
         var pantalla = new GameObject("Video", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
         Estirar(pantalla, lienzo.transform);
-        pantalla.GetComponent<RawImage>().texture = textura;
+        var imagen = pantalla.GetComponent<RawImage>();
+        imagen.texture = textura;
+        var sombreado = Resources.Load<Shader>("Shaders/LlaveSinFondo");
+        Material material = null;
+        if (sombreado != null) { material = new Material(sombreado); imagen.material = material; }
         var ajuste = pantalla.GetComponent<AspectRatioFitter>();
         ajuste.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
         ajuste.aspectRatio = (float)textura.width / textura.height;
+        var grupo = pantalla.AddComponent<CanvasGroup>();
+        grupo.alpha = 0f;
         if (desde > 0.01f) video.time = desde;
         video.Play();
 
         float limite = (hasta - desde) + 4f;
         for (float t = 0f; !terminado && t < limite; t += Time.unscaledDeltaTime)
         {
+            float entra = Mathf.Clamp01(t / 0.6f);
+            velo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.62f * entra);
+            grupo.alpha = entra;
             if (t > 0.5f && video.time >= hasta - 0.03f) break;
-            var k = Keyboard.current; var g = Gamepad.current;
-            bool saltar = (k != null && k.escapeKey.wasPressedThisFrame) || (g != null && g.startButton.wasPressedThisFrame);
+            var k2 = Keyboard.current; var g = Gamepad.current;
+            bool saltar = (k2 != null && k2.escapeKey.wasPressedThisFrame) || (g != null && g.startButton.wasPressedThisFrame);
             if (t > 1f && saltar) break;
+            yield return null;
+        }
+        // Se desvanece (la piedra sale enseguida del centro de la llave).
+        for (float t = 0f; t < 0.35f; t += Time.unscaledDeltaTime)
+        {
+            grupo.alpha = 1f - t / 0.35f;
+            velo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.62f * (1f - t / 0.35f));
             yield return null;
         }
         video.Stop();
         Destroy(go);
+        if (material != null) Destroy(material);
         textura.Release();
         foreach (var f in pausadas) if (f != null) f.UnPause();
         control.bloqueado = bloqueo;

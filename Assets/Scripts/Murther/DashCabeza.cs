@@ -5,8 +5,9 @@ using UnityEngine.SceneManagement;
 // "MurtherProyectil": dash hacia delante solo con la cabeza de Murther. Durante el dash se oculta el
 // cuerpo (manos, pies y torso) y la cabeza sale disparada en línea recta; al terminar el cuerpo vuelve.
 //  - tecla M: el dash solo (sin daño);
-//  - tecla H: el mismo dash como proyectil, 40 % de daño a cada enemigo que atraviesa; solo se puede usar
-//    cuando ya se generó el 200 % de daño del nivel.
+//  - tecla H: ataque "MurtherProyectil": solo se ve la bola de tinta que dispara (sin la animación del brazo, que
+//    se estiraba en una tira); sale en línea recta que hace 40 % de daño a cada enemigo que atraviesa; solo se puede
+//    usar cuando ya se generó el 200 % de daño del nivel. No toca el dash de la tecla M.
 [RequireComponent(typeof(MurtherController))]
 public class DashCabeza : MonoBehaviour
 {
@@ -16,16 +17,15 @@ public class DashCabeza : MonoBehaviour
     public float volumen = 0.9f;
     public float danioH = 40f;                     // daño del proyectil de cabeza (tecla H)
     public float danioParaH = 200f;                // daño acumulado que lo habilita
-    public float radioX = 1.6f, radioY = 2.6f;
+    public float cargaH = 0.12f;                   // pausa breve antes de soltar la bola de tinta
 
     MurtherController control;
     AudioSource sonido;
     AudioClip clip;
     float libreDesde, finDash;
-    bool activo, brazosApagados, conDanio;
-    float avisoHasta;
+    bool activo, brazosApagados;
+    float avisoHasta, disparoH = -1f;
     GolpeDeMurther golpe;
-    readonly System.Collections.Generic.HashSet<IEnemigoGolpeable> tocados = new System.Collections.Generic.HashSet<IEnemigoGolpeable>();
     readonly System.Collections.Generic.List<Renderer> ocultos = new System.Collections.Generic.List<Renderer>();
 
     void Awake()
@@ -40,20 +40,21 @@ public class DashCabeza : MonoBehaviour
     {
         if (activo)
         {
-            if (conDanio) DanarEnemigos();
             if (Time.time >= finDash) Terminar();
             return;
         }
+        if (disparoH > 0f && Time.time >= disparoH) SoltarCabeza();
         if (SceneManager.GetActiveScene().name == "Nivel1" || control.bloqueado) return;     // habilidad del nivel 2 en adelante
         var k = Keyboard.current;
         var g = Gamepad.current;
         bool pedir = (k != null && k.mKey.wasPressedThisFrame) || (g != null && g.buttonEast.wasPressedThisFrame);
         bool pedirH = (k != null && k.hKey.wasPressedThisFrame) || (g != null && g.leftShoulder.wasPressedThisFrame);
-        if (pedir && Time.time >= libreDesde) Empezar(false);
+        if (disparoH > 0f) return;                          // cargando el disparo
+        if (pedir && Time.time >= libreDesde) Empezar();
         else if (pedirH && Time.time >= libreDesde)
         {
             var frasco = GetComponent<FrascoDeTinta>();
-            if (frasco != null && frasco.DanioHecho >= danioParaH) Empezar(true);
+            if (frasco != null && frasco.DanioHecho >= danioParaH) CargarCabeza();
             else if (Time.time > avisoHasta)
             {
                 avisoHasta = Time.time + 3f;
@@ -63,36 +64,29 @@ public class DashCabeza : MonoBehaviour
         }
     }
 
-    // Enemigos que toca la cabeza durante el dash (una vez cada uno).
-    void DanarEnemigos()
+    // Tecla H: tras una pausa breve sale la bola de tinta (sin mover el cuerpo de Murther).
+    void CargarCabeza()
     {
+        libreDesde = Time.time + espera + cargaH;
+        disparoH = Time.time + cargaH;
+    }
+
+    void SoltarCabeza()
+    {
+        disparoH = -1f;
         if (golpe == null) return;
         float dir = control.Direccion >= 0f ? 1f : -1f;
-        Vector3 cabeza = transform.position + Vector3.up * 1.4f;
-        foreach (var e in FindObjectsByType<EnemigoCorredor>(FindObjectsSortMode.None)) Tocar(e, cabeza, dir);
-        foreach (var e in FindObjectsByType<EnemigoArquero>(FindObjectsSortMode.None)) Tocar(e, cabeza, dir);
-        foreach (var e in FindObjectsByType<EnemigoWendigo>(FindObjectsSortMode.None)) Tocar(e, cabeza, dir);
+        ProyectilPuno.LanzarCabeza(transform.position + new Vector3(dir * 0.9f, 1.4f, -0.3f), dir, golpe, danioH);
+        if (clip != null) sonido.PlayOneShot(clip, volumen);
     }
 
-    void Tocar(IEnemigoGolpeable e, Vector3 cabeza, float dir)
-    {
-        if (e == null || e.Muerto || tocados.Contains(e)) return;
-        Vector3 d = e.transform.position - cabeza;
-        if (Mathf.Abs(d.x) > radioX || Mathf.Abs(d.y) > radioY) return;
-        tocados.Add(e);
-        golpe.AplicarDanio(e, danioH, dir);
-    }
-
-    void Empezar(bool daniar)
+    void Empezar()
     {
         activo = true;
-        conDanio = daniar;
-        tocados.Clear();
         finDash = Time.time + duracion;
         float dir = control.Direccion >= 0f ? 1f : -1f;
         control.dashVelocidad = dir * velocidad;
         control.dashActivo = true;
-        if (control.animator != null) control.animator.SetTrigger("CabezaProyectil");
         if (clip != null) sonido.PlayOneShot(clip, volumen);
 
         // Solo la cabeza: se oculta lo demás del personaje (cuerpo, manos, pies, sombra y la plumilla) y se
@@ -112,7 +106,6 @@ public class DashCabeza : MonoBehaviour
     void Terminar()
     {
         activo = false;
-        conDanio = false;
         control.dashActivo = false;
         libreDesde = Time.time + espera;
         foreach (var r in ocultos) if (r != null) r.enabled = true;

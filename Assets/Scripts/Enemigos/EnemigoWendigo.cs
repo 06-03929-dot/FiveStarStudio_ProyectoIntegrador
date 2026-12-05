@@ -290,6 +290,22 @@ public class EnemigoWendigo : MonoBehaviour, IEnemigoGolpeable
         murther.RecibirDanio(danioMordida, CausaMuerte.Wendigo);
     }
 
+    // El ataque frontal también castiga la plataforma: la primera vez se cuartea y tiembla; la segunda se rompe
+    // (y si Murther está debajo, le hace el daño de la mordida).
+    void GolpearPlataformaFrontal()
+    {
+        if (sonidoAtaque != null) fuente.PlayOneShot(sonidoAtaque, volumenAtaque);
+        if (plataformaFragil == null || !hayPlataforma) return;
+        bool debajo = murther != null && !murther.Muerto && TechoSobre(murther.transform.position.x, murther.transform.position.y) > -999f;
+        if (plataformaFragil.Rota) return;
+        if (plataformaFragil.Golpes >= 1)
+        {
+            plataformaFragil.Romper();
+            if (debajo) murther.RecibirDanio(danioMordida, CausaMuerte.Wendigo);
+        }
+        else plataformaFragil.Agrietar();
+    }
+
     // Sale por el orificio de la ventana, crece hasta quedar delante del mapa y vuelve a entrar.
     IEnumerator Frontal()
     {
@@ -309,6 +325,7 @@ public class EnemigoWendigo : MonoBehaviour, IEnemigoGolpeable
             if (!Expuesto && k > 0.5f) { Poner(true); golpeBajo = 0f; Expuesto = true; }
             yield return null;
         }
+        GolpearPlataformaFrontal();
         for (float t = 0f; t < duracionFrontal; t += Time.deltaTime)
         {
             float bob = Mathf.Sin(Time.time * 2f) * 0.15f;

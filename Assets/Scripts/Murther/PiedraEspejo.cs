@@ -62,15 +62,15 @@ public class PiedraEspejo : MonoBehaviour
     }
 
     // Llamado al tomar la llave: da la piedra del nivel y la presenta.
-    public void Otorgar(int nivel)
+    public void Otorgar(int nivel, Vector2 ranura)
     {
-        if (nivel < 1 || nivel > 3 || nivel <= Obtenidas) return;
+        if (nivel < 1 || nivel > 3 || nivel <= Obtenidas) { CamaraNivel.Restablecer(); return; }
         Obtenidas = nivel;
         Ocupada = true;
-        StartCoroutine(Presentar(nivel));
+        StartCoroutine(Presentar(nivel, ranura));
     }
 
-    IEnumerator Presentar(int nivel)
+    IEnumerator Presentar(int nivel, Vector2 ranura)
     {
         formaGrande = Mathf.Clamp(nivel - 1, 0, 2);
         var velo = Imagen(lienzo, "Velo", null, Vector2.zero, Vector2.zero, true);
@@ -81,20 +81,34 @@ public class PiedraEspejo : MonoBehaviour
         titulo = TextoTitulo(lienzo, "PIEDRA " + nivel + " DE 3");
         var grande = Piedra(lienzo, "Piedra grande", Vector2.zero, 560f, ReflejoInicial(nivel), nivel - 1);
         grande.anchorMin = grande.anchorMax = new Vector2(0.5f, 0.5f);
-        grande.anchoredPosition = new Vector2(0f, 20f);
+        grande.anchoredPosition = ranura;
+        // Resplandor ámbar detrás de la piedra.
+        var halo = Imagen(grande, "Halo", VidaMurtherHUD.TexturaHalo(), Vector2.zero, new Vector2(1000f, 1000f), false);
+        halo.rectTransform.anchorMin = halo.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        halo.rectTransform.anchoredPosition = Vector2.zero;
+        halo.rectTransform.SetAsFirstSibling();
+        halo.color = new Color(1f, 0.72f, 0.35f, 0.5f);
         var grupo = grande.gameObject.AddComponent<CanvasGroup>();
         var grupoTitulo = titulo.gameObject.AddComponent<CanvasGroup>();
 
-        // Aparece con un pequeño rebote.
-        for (float t = 0f; t < 0.7f; t += Time.unscaledDeltaTime)
+        // Sale de la ranura de la llave y se acerca al centro mientras la cámara se acerca a ella; al final, un pequeño rebote.
+        const float sale = 1.6f;
+        var centro = new Vector2(0f, 20f);
+        for (float t = 0f; t < sale; t += Time.unscaledDeltaTime)
         {
-            float k = t / 0.7f;
-            float esc = k < 0.7f ? Mathf.Lerp(0.2f, 1.12f, k / 0.7f) : Mathf.Lerp(1.12f, 1f, (k - 0.7f) / 0.3f);
+            float k = t / sale;
+            float m = Mathf.SmoothStep(0f, 1f, k);
+            CamaraNivel.Zoom = Mathf.Lerp(1f, 1.7f, m);
+            grande.anchoredPosition = Vector2.Lerp(ranura, centro, m);
+            float esc = k < 0.8f ? Mathf.Lerp(0.12f, 1.12f, Mathf.SmoothStep(0f, 1f, k / 0.8f)) : Mathf.Lerp(1.12f, 1f, (k - 0.8f) / 0.2f);
             grande.localScale = Vector3.one * esc;
-            grupo.alpha = grupoTitulo.alpha = Mathf.Clamp01(k * 2f);
+            grupo.alpha = Mathf.Clamp01(k * 4f);
+            grupoTitulo.alpha = Mathf.Clamp01(k * 2f);
             velo.color = new Color(0f, 0f, 0f, 0.55f * Mathf.Clamp01(k * 2f));
             yield return null;
         }
+        CamaraNivel.Zoom = 1.7f;
+        grande.anchoredPosition = centro;
         grande.localScale = Vector3.one;
         grupo.alpha = grupoTitulo.alpha = 1f;
 
@@ -117,12 +131,14 @@ public class PiedraEspejo : MonoBehaviour
         for (float t = 0f; t < 0.8f; t += Time.unscaledDeltaTime)
         {
             float k = t / 0.8f; k = k * k * (3f - 2f * k);
+            CamaraNivel.Zoom = Mathf.Lerp(1.7f, 1f, k);                // la cámara vuelve a Murther
             grande.anchoredPosition = Vector2.Lerp(inicio, destinoCentro, k);
             grande.localScale = Vector3.one * Mathf.Lerp(1f, 104f / 560f, k);
             grupoTitulo.alpha = 1f - k;
             velo.color = new Color(0f, 0f, 0f, 0.55f * (1f - k));
             yield return null;
         }
+        CamaraNivel.Restablecer();
         Destroy(grande.gameObject);
         Destroy(titulo.gameObject);
         Destroy(velo.gameObject);
