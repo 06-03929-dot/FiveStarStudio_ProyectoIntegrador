@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// "Puñetazo" y "PuñetazoAlternado" con la forma del dibujo del equipo, pero en 3D: un puño de tinta negra
-// (palma, nudillos y tres dedos que gotean hacia el brazo, más una gota suelta) que se pega a la
-// mano del modelo y sigue su animación 3D. Usa el mismo material de tinta de Murther (contorno negro grueso,
-// reflejos grises), así que se ve del mismo estilo que el personaje. No toca el modelo ni sus animaciones.
-//  - Puñetazo y PuñetazoAlternado: el mismo puño, que sale del brazo derecho o del izquierdo.
+// "Puñetazo" y "PuñetazoAlternado" con la forma del dibujo del equipo, pero en 3D (PunoMalla): un puño de tinta
+// con los nudillos al frente y tres dedos que gotean, con el mismo material de tinta del cuerpo de Murther.
+// Mientras golpea se oculta el brazo del modelo (así no se ve la tira estirada) y en su lugar se dibuja un brazo
+// completo, con la misma tinta, que va del hombro hasta el puño.
+// - Puñetazo (J): el puño derecho recto al frente.
+// - PuñetazoAlternado (J J): después del derecho, el puño izquierdo recto (un brazo a la vez).
+// Con la plumilla (estocadas) se mueve el brazo del modelo, como antes.
 [DefaultExecutionOrder(500)]                      // después de RigControlesAHuesos: ahí se pone la pose final de los huesos
 [RequireComponent(typeof(MurtherController))]
 public class PunosDeTinta : MonoBehaviour
@@ -16,22 +18,20 @@ public class PunosDeTinta : MonoBehaviour
     class Mano
     {
         public Transform hueso, hombro, codo;
-        public Transform brazo;                   // brazo de tinta que reemplaza al brazo del modelo mientras golpea
-        public Vector3 escalaCodo = Vector3.one, escalaMano = Vector3.one;
-        public SkinnedMeshRenderer malla;            // malla del brazo completo (hombro + codo + mano)
-        public Mesh mallaOriginal, mallaSoloPuno;    // la segunda solo conserva la mano (el puño), sin el brazo estirado
-        public Transform puno;                    // raíz del puño (sin padre: sigue al hueso en LateUpdate)
+        public Renderer brazoModelo;              // mano_*_geo: se oculta mientras sale el puño
+        public bool oculto;
+        public Transform puno;                    // puño de tinta (sin padre: se coloca en LateUpdate)
+        public Transform brazo;                   // brazo del hombro al puño (sin padre, vértices en el mundo)
+        public Mesh mallaBrazo;
         public float peso;
-        public bool alterno;
     }
 
-    public float tamanoRelativo = 0.55f;           // ancho del puño respecto a la altura del personaje
+    public float tamanoRelativo = 0.43f;           // ancho del puño respecto a la altura del personaje
+    public float grosorBrazo = 0.074f;            // radio del brazo respecto a la altura del personaje
+    public float bordeCara = 0.98f;               // metros del centro de Murther al frente de su cabeza
+    public float avancePuno = 0.05f;              // cuánto avanza el puño durante el golpe (altura del personaje)
     public float alcanceRelativo = 0.5f;         // cuánto se estira el brazo (altura del personaje)
-    public float escalaPuno = 2.6f;               // cuánto crece la mano 3D del personaje para formar el puño
-    public float escalaAntebrazo = 1.25f;          // cuánto engruesa el antebrazo 3D mientras golpea
-    public float inclinacionGolpe = 12f;          // el cuerpo se inclina hacia delante al golpear (como en los videos de referencia)
-    public float anguloHorizontal = 8f;           // Puñetazo (y primer golpe del Alternado): el brazo sale casi recto hacia delante
-    public float anguloGolpe = 55f;               // segundo golpe del Alternado: el brazo sube en diagonal
+    public float inclinacionGolpe = 7f;          // el cuerpo se inclina hacia delante al golpear (como en los videos de referencia)
     public float anguloEstocadaArriba = 62f;      // EstocadaArriba: la plumilla sube en diagonal
     public float anguloCaida = -78f;              // CaidaEstocada: la plumilla apunta hacia abajo
     public float largoPlumilla = 3.0f;            // metros
@@ -41,10 +41,11 @@ public class PunosDeTinta : MonoBehaviour
     Transform plumilla;
     Material hueso;
     Renderer cabezaRenderer;
+    readonly List<Renderer> solidos = new List<Renderer>();        // cabeza y cuerpo: el puño no los atraviesa
 
     MurtherController control;
     readonly List<Mano> manos = new List<Mano>();
-    Material tinta, brillo, borde;
+    Material tinta, brillo;
     bool listo, avisado;
 
     void Awake() { control = GetComponent<MurtherController>(); }
@@ -67,20 +68,21 @@ public class PunosDeTinta : MonoBehaviour
             }
             return;
         }
-        foreach (var x in manos) if (x.puno != null) { Destroy(x.puno.gameObject); Destroy(x.brazo.gameObject); }
+        foreach (var x in manos) { Mostrar(x); if (x.puno != null) Destroy(x.puno.gameObject); if (x.brazo != null) Destroy(x.brazo.gameObject); }
         manos.Clear();
         MedirPersonaje();
-        tinta = MaterialColor(new Color(0.07f, 0.07f, 0.08f));
-        brillo = MaterialColor(new Color(0.55f, 0.55f, 0.58f));
+        tinta = MaterialTintaNegra();
+        brillo = MaterialColor(new Color(0.62f, 0.62f, 0.66f));
         hueso = MaterialHueso();
         foreach (var r in control.GetComponentsInChildren<Renderer>(true)) if (r.name == "cabeza_geo") { cabezaRenderer = r; break; }
-        borde = MaterialColor(new Color(0.36f, 0.36f, 0.4f));
+        solidos.Clear();
+        foreach (var r in control.GetComponentsInChildren<Renderer>(true)) if (Sin(r.name) == "cabeza_geo" || Sin(r.name) == "cuerpo_geo") solidos.Add(r);
         huesos.TryGetValue("hombro_izq_jnt", out var hizq);
         huesos.TryGetValue("hombro_der_jnt", out var hder);
         huesos.TryGetValue("codo_izq_jnt", out var cizq);
         huesos.TryGetValue("codo_der_jnt", out var cder);
-        manos.Add(Crear(izq, hizq != null ? hizq : izq.parent, cizq));     // [0] izquierda: PuñetazoAlternado
-        manos.Add(Crear(der, hder != null ? hder : der.parent, cder));     // [1] derecha: Puñetazo
+        manos.Add(Crear(izq, hizq != null ? hizq : izq.parent, cizq, "mano_izq_geo"));     // [0] izquierda: PuñetazoAlternado
+        manos.Add(Crear(der, hder != null ? hder : der.parent, cder, "mano_der_geo"));     // [1] derecha: Puñetazo
         listo = true;
     }
 
@@ -94,51 +96,6 @@ public class PunosDeTinta : MonoBehaviour
         }
         if (hay && b.size.y > 0.2f) { alturaPersonaje = b.size.y; }
         else alturaPersonaje = 1.5f;
-    }
-
-    // La malla del brazo es una sola (hombro, codo y mano). Se crea una copia con solo los triángulos de la mano:
-    // mientras dura el golpe se usa esa copia y el brazo estirado (la tira negra) desaparece; el puño no cambia.
-    void PrepararMalla(Mano m)
-    {
-        foreach (var r in control.animator.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-        {
-            if (r.sharedMesh == null) continue;
-            // La malla del brazo es una sola, pesada a hombro, codo y mano. Lo que se estira en una tira es la piel
-            // que depende del hombro; la parte sin peso del hombro (antebrazo + puño) es la que se conserva.
-            int idxMano = m.hombro != null ? System.Array.IndexOf(r.bones, m.hombro) : -1;   // peso del hombro
-            if (idxMano < 0 || System.Array.IndexOf(r.bones, m.hueso) < 0) continue;
-            if (!r.sharedMesh.isReadable)
-            {
-                Debug.LogWarning("PunosDeTinta: activa Read/Write en Muther_rig_IK.fbx para ocultar el brazo estirado.");
-                return;
-            }
-            var origen = r.sharedMesh;
-            var pesos = origen.boneWeights;
-            var tris = origen.triangles;
-            var solo = new List<int>();
-            for (int i = 0; i + 2 < tris.Length; i += 3)
-            {
-                int n = 0;
-                for (int k = 0; k < 3; k++) if (PesoMano(pesos[tris[i + k]], idxMano) < 0.15f) n++;
-                if (n == 3) { solo.Add(tris[i]); solo.Add(tris[i + 1]); solo.Add(tris[i + 2]); }
-            }
-            var copia = Instantiate(origen);
-            copia.name = origen.name + "_soloPuno";
-            copia.SetTriangles(solo, 0);
-            m.malla = r; m.mallaOriginal = origen; m.mallaSoloPuno = copia;
-            Debug.Log("PunosDeTinta: brazo sin tira activo en " + r.name + " (" + solo.Count / 3 + " de " + tris.Length / 3 + " triángulos).");
-            return;
-        }
-    }
-
-    static float PesoMano(BoneWeight w, int idx)
-    {
-        float s = 0f;
-        if (w.boneIndex0 == idx) s += w.weight0;
-        if (w.boneIndex1 == idx) s += w.weight1;
-        if (w.boneIndex2 == idx) s += w.weight2;
-        if (w.boneIndex3 == idx) s += w.weight3;
-        return s;
     }
 
     static string Sin(string nombre)
@@ -183,58 +140,96 @@ public class PunosDeTinta : MonoBehaviour
         return respaldo;
     }
 
-    Mano Crear(Transform hueso, Transform hombro, Transform codo)
+    Mano Crear(Transform hueso, Transform hombro, Transform codo, string nombreMalla)
     {
         var raiz = new GameObject("Puño de tinta").transform;
-        // Orientado hacia +X: los nudillos al frente y los dedos hacia atrás (hacia el brazo).
-        Esfera(raiz, new Vector3(0f, 0f, 0f), new Vector3(0.44f, 0.36f, 0.36f));              // palma
-        for (int i = 0; i < 4; i++)                                                            // nudillos
-            Esfera(raiz, new Vector3(0.2f, 0.13f - i * 0.085f, 0f), new Vector3(0.15f, 0.12f, 0.15f));
-        Esfera(raiz, new Vector3(0.1f, -0.22f, 0.1f), new Vector3(0.2f, 0.12f, 0.12f));        // pulgar
-        Esfera(raiz, new Vector3(0.13f, 0.12f, 0.1f), new Vector3(0.17f, 0.1f, 0.1f));         // pliegue de los nudillos
-        // Contorno claro (el fondo es oscuro) y reflejos grises sobre la tinta, como los del dibujo.
-        Esfera(raiz, Vector3.zero, new Vector3(0.5f, 0.42f, 0.30f), borde);
-        Esfera(raiz, new Vector3(0.02f, 0f, -0.05f), new Vector3(0.44f, 0.36f, 0.34f), tinta);
-        Esfera(raiz, new Vector3(0.08f, 0.1f, -0.2f), new Vector3(0.22f, 0.07f, 0.06f), brillo);
-        Esfera(raiz, new Vector3(0.18f, -0.02f, -0.2f), new Vector3(0.07f, 0.2f, 0.06f), brillo);
-        Esfera(raiz, new Vector3(-0.05f, -0.12f, -0.2f), new Vector3(0.18f, 0.05f, 0.06f), brillo);
-        Dedo(raiz, 0.12f, 0.46f, 0f, 0.115f);
-        Dedo(raiz, 0f, 0.38f, -0.2f, 0.115f);
-        Dedo(raiz, -0.12f, 0.3f, 0.1f, 0.1f);
-        // Tres dedos que gotean hacia el brazo y una gota suelta, como en el dibujo del equipo.
-        Esfera(raiz, new Vector3(-0.78f, -0.13f, 0f), new Vector3(0.1f, 0.07f, 0.07f));       // gota suelta
-        var brazo = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        Destroy(brazo.GetComponent<Collider>());
-        brazo.GetComponent<Renderer>().sharedMaterial = tinta;
-        brazo.name = "Brazo de tinta";
-        brazo.SetActive(false);
-        var m = new Mano { brazo = brazo.transform, escalaCodo = codo != null ? codo.localScale : Vector3.one, escalaMano = hueso.localScale, hueso = hueso, hombro = hombro, codo = codo, puno = raiz };
+        Parte(raiz, "Puño", PunoMalla.Cuerpo, tinta);
+        Parte(raiz, "Reflejos", PunoMalla.Brillos, brillo);
+        var m = new Mano { hueso = hueso, hombro = hombro, codo = codo, puno = raiz };
+        foreach (var r in control.GetComponentsInChildren<Renderer>(true)) if (Sin(r.name) == nombreMalla) { m.brazoModelo = r; break; }
         raiz.gameObject.SetActive(false);
+        var brazo = new GameObject("Brazo de tinta").transform;
+        m.mallaBrazo = new Mesh { name = "BrazoDeTinta" };
+        m.mallaBrazo.MarkDynamic();
+        Parte(brazo, "Brazo", m.mallaBrazo, tinta);
+        m.brazo = brazo;
+        brazo.gameObject.SetActive(false);
         return m;
     }
 
-    // Dedo que gotea hacia atrás: cápsula alargada con la punta redondeada y un leve caído.
-    GameObject Dedo(Transform padre, float y, float largo, float caida, float grosor)
+    static void Parte(Transform padre, string nombre, Mesh malla, Material material)
     {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        Destroy(go.GetComponent<Collider>());
+        var go = new GameObject(nombre, typeof(MeshFilter), typeof(MeshRenderer));
         go.transform.SetParent(padre, false);
-        go.transform.localPosition = new Vector3(-0.1f - largo * 0.5f, y + caida * 0.2f, 0f);
-        go.transform.localRotation = Quaternion.Euler(0f, 0f, 90f + caida * 18f);
-        go.transform.localScale = new Vector3(grosor, largo * 0.5f, grosor);
-        go.GetComponent<Renderer>().sharedMaterial = tinta;
-        return go;
+        go.GetComponent<MeshFilter>().sharedMesh = malla;
+        var r = go.GetComponent<MeshRenderer>();
+        r.sharedMaterial = material;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
-    GameObject Esfera(Transform padre, Vector3 pos, Vector3 escala, Material mat = null)
+    // Guarda el puño y devuelve el brazo del modelo.
+    static void Mostrar(Mano m)
     {
-        var s = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        Destroy(s.GetComponent<Collider>());
-        s.transform.SetParent(padre, false);
-        s.transform.localPosition = pos;
-        s.transform.localScale = escala;
-        s.GetComponent<Renderer>().sharedMaterial = mat != null ? mat : tinta;
-        return s;
+        Guardar(m);
+        DevolverBrazo(m);
+    }
+
+    static void Guardar(Mano m)
+    {
+        if (m.puno != null) m.puno.gameObject.SetActive(false);
+        if (m.brazo != null) m.brazo.gameObject.SetActive(false);
+    }
+
+    const int Tramos = 18, Lados = 12;
+    readonly Vector3[] puntosBrazo = new Vector3[(Tramos + 1) * Lados];
+
+    // Tubo curvo del hombro a la muñeca: sale por debajo de la cabeza y llega al puño siguiendo su inclinación.
+    void DibujarBrazo(Mano m, Vector3 hombro, float dir, Vector3 frentePuno, float ancho, float H, float alturaSalida)
+    {
+        Vector3 muneca = m.puno.position - frentePuno * (ancho * 0.2f);
+        // El brazo nace dentro del cuerpo (a la altura de su centro) y sale por su frente hacia el puño.
+        float salida = AlturaCuerpo(hombro) + alturaSalida * H;      // sigue al cuerpo aunque la animación lo levante
+        float centro = control.transform.position.x;
+        Vector3 p0 = new Vector3(centro + dir * bordeCara * 0.2f, salida + 0.015f * H, muneca.z + 0.15f);
+        Vector3 p1 = new Vector3(centro + dir * bordeCara * 1.05f, salida - 0.015f * H, muneca.z + 0.1f);
+        Vector3 p2 = muneca - frentePuno * (ancho * 0.45f);
+        for (int i = 0; i <= Tramos; i++)
+        {
+            float t = (float)i / Tramos, r = 1f - t;
+            Vector3 p = r * r * r * p0 + 3f * r * r * t * p1 + 3f * r * t * t * p2 + t * t * t * muneca;
+            Vector3 tangente = (3f * r * r * (p1 - p0) + 6f * r * t * (p2 - p1) + 3f * t * t * (muneca - p2)).normalized;
+            Vector3 u = Vector3.Cross(tangente, Vector3.forward).normalized;
+            Vector3 v = Vector3.Cross(tangente, u);
+            // Más grueso en el nacimiento y en el antebrazo, un poco más delgado en el codo.
+            float radio = grosorBrazo * H * (Mathf.Lerp(1.1f, 1f, t) - 0.18f * Mathf.Sin(t * Mathf.PI));
+            for (int j = 0; j < Lados; j++)
+            {
+                float a = j * Mathf.PI * 2f / Lados;
+                puntosBrazo[i * Lados + j] = p + (u * Mathf.Cos(a) + v * Mathf.Sin(a)) * radio;
+            }
+        }
+        bool nueva = m.mallaBrazo.vertexCount == 0;
+        m.mallaBrazo.vertices = puntosBrazo;
+        if (nueva)
+        {
+            var triangulos = new List<int>();
+            for (int i = 0; i < Tramos; i++)
+                for (int j = 0; j < Lados; j++)
+                {
+                    int a = i * Lados + j, b = a + Lados, c = i * Lados + (j + 1) % Lados, d = c + Lados;
+                    triangulos.AddRange(new[] { a, c, b, b, c, d });
+                }
+            m.mallaBrazo.SetTriangles(triangulos, 0);
+        }
+        m.mallaBrazo.RecalculateNormals();
+        m.mallaBrazo.RecalculateBounds();
+        m.brazo.gameObject.SetActive(true);
+    }
+
+    static void DevolverBrazo(Mano m)
+    {
+        if (m.oculto && m.brazoModelo != null) m.brazoModelo.enabled = true;
+        m.oculto = false;
     }
 
     // 0 -> 1 -> 0 con k de 0 a 1. Sin(pi) da un negativo diminuto y Pow(negativo, 0.6) es NaN: eso dejaba
@@ -262,57 +257,85 @@ public class PunosDeTinta : MonoBehaviour
         if (float.IsNaN(control.inclinacion)) control.inclinacion = 0f;
         control.inclinacion = Mathf.Lerp(control.inclinacion, lean, 1f - Mathf.Exp(-suavizado * Time.deltaTime));
 
-        // J = Puñetazo: brazo derecho hacia arriba. J J = PuñetazoAlternado: derecho y luego izquierdo, los dos hacia arriba.
+        // J = Puñetazo: puño derecho. J J = PuñetazoAlternado: primero el derecho y de ahí el izquierdo.
         float u = Mathf.Clamp01(t);
         float envDer = 0f, envIzq = 0f;
         if (estado == 1 || estado >= 3) envDer = envolvente;      // el brazo derecho; con la plumilla es el que la lleva
         else if (estado == 2)
         {
-            if (u < 0.5f) envDer = Envolvente(u * 2f);
-            else envIzq = Envolvente((u - 0.5f) * 2f);
+            envIzq = envolvente;                              // el derecho se recoge y sale solo el izquierdo
         }
+
+        // Mientras dura un puñetazo no se ve ningún brazo del modelo: las animaciones los estiran en una tira.
+        if (estado == 1 || estado == 2) sinBrazosHasta = Time.time + 0.08f;
+        bool sinBrazos = estado < 3 && Time.time < sinBrazosHasta;
 
         foreach (var m in manos)
         {
-            if (m.codo != null) m.codo.localScale = m.escalaCodo;      // la animación no toca la escala: se restaura cada cuadro
-            m.hueso.localScale = m.escalaMano;
+            if (sinBrazos && m.brazoModelo != null && m.brazoModelo.enabled) { m.brazoModelo.enabled = false; m.oculto = true; }
+            else if (!sinBrazos) DevolverBrazo(m);
+
             float objetivo = m == manos[1] ? envDer : envIzq;
             if (float.IsNaN(m.peso)) m.peso = 0f;
             m.peso = Mathf.Lerp(m.peso, objetivo, 1f - Mathf.Exp(-suavizado * Time.deltaTime));
+            if (m.peso <= 0.03f) { Guardar(m); continue; }
 
-            bool visible = m.peso > 0.03f;
-            if (!visible) continue;
-
-            // El brazo 3D del personaje se estira hacia arriba y adelante (reemplaza la animación del FBX) y el
-            // puño del dibujo va pegado a su mano, siguiendo la dirección del brazo.
             float H = alturaPersonaje;
-            // Como en los videos de referencia: Puñetazo = brazo derecho recto al frente; Alternado = derecho al
-            // frente y luego el izquierdo hacia arriba.
-            float angGrados = m == manos[0] ? anguloGolpe : anguloHorizontal;
-            if (estado == 3) angGrados = 4f;
-            else if (estado == 4) angGrados = anguloEstocadaArriba;
-            else if (estado == 5) angGrados = anguloCaida;
-            float ang = angGrados * Mathf.Deg2Rad;
-            Vector3 d = new Vector3(dir * Mathf.Cos(ang), Mathf.Sin(ang), 0f);
             float e = Mathf.SmoothStep(0f, 1f, m.peso);
             Vector3 s0 = m.hombro.position;
-            // El brazo sale primero hacia delante por debajo de la cabeza (el codo queda pasado el borde del casco)
-            // y desde ahí sube en diagonal: así nunca cruza la cabeza.
+
+            if (estado < 3)
+            {
+                // El puño nunca entra en el personaje: sus dedos (la parte de atrás) quedan siempre pasado el borde de
+                // la cabeza y del cuerpo. Los dos golpes son rectos; el izquierdo sale un poco más arriba y llega más
+                // lejos, para que se note que es el otro brazo.
+                bool izquierdo = m == manos[0];
+                // Recorrido del golpe: toma impulso, sale rápido, aguanta un instante y se recoge. Al empezar el
+                // golpe izquierdo, el derecho solo termina de recogerse.
+                float avance = estado == 2 && !izquierdo ? e * 0.3f : Recorrido(u);
+                float ancho = tamanoRelativo * H * tamano * Mathf.Lerp(0.8f, 1f, e);
+                float recto = izquierdo ? 0.42f : 0.3f;       // la cabeza se inclina hacia delante
+                float x = control.transform.position.x + dir * (bordeCara + recto + ancho * 0.4f + avancePuno * 2f * H * avance);
+                float y = AlturaCuerpo(s0) + (izquierdo ? -0.035f : -0.08f) * H;
+                m.puno.position = new Vector3(x, y, s0.z - 1.1f);
+                m.puno.rotation = Quaternion.Euler(0f, dir > 0f ? 0f : 180f, 0f);
+                m.puno.localScale = Vector3.one * ancho;
+                m.puno.gameObject.SetActive(true);
+                DibujarBrazo(m, s0, dir, new Vector3(dir, 0f, 0f), ancho, H, izquierdo ? -0.045f : -0.06f);
+                continue;
+            }
+
+            // Estocadas con la plumilla: el brazo del modelo se estira (primero adelante por debajo de la cabeza).
+            Guardar(m);
+            float ang = (estado == 4 ? anguloEstocadaArriba : estado == 5 ? anguloCaida : 4f) * Mathf.Deg2Rad;
+            Vector3 d = new Vector3(dir * Mathf.Cos(ang), Mathf.Sin(ang), 0f);
             Vector3 codoMeta = s0 + (estado == 5 ? new Vector3(dir * 0.12f * H, 0.02f * H, 0f) : new Vector3(dir * 0.42f * H, -0.04f * H, 0f));
             codoMeta.z = m.hueso.position.z - 0.6f;
-            Vector3 meta = codoMeta + d * (alcanceRelativo * H * (estado >= 3 ? 0.85f : 1f));
+            Vector3 metaMano = codoMeta + d * (alcanceRelativo * H * 0.85f);
             if (m == manos[1]) dirEstocada = d;
             if (m.codo != null) m.codo.position = Vector3.Lerp(m.codo.position, codoMeta, e);   // primero el codo: la mano es su hija
-            m.hueso.position = Vector3.Lerp(m.hueso.position, meta, e);
-            // El puño es la propia mano 3D del personaje, agrandada: mismo modelo y mismo material.
-            // Con la plumilla la mano sujeta el arma: no se agranda como puño.
-            float crecer = estado >= 3 ? 1f : escalaPuno;
-            m.hueso.localScale = m.escalaMano * Mathf.Lerp(1f, crecer, e);
-            if (m.codo != null) m.codo.localScale = m.escalaCodo * Mathf.Lerp(1f, estado >= 3 ? 1f : escalaAntebrazo, e);
-            m.puno.gameObject.SetActive(false);           // sin geometría extra
-            m.brazo.gameObject.SetActive(false);       // sin brazo de tinta: solo el puño del dibujo
+            m.hueso.position = Vector3.Lerp(m.hueso.position, metaMano, e);
         }
         ColocarPlumilla(estado, dir);
+    }
+
+    // 0 = junto al cuerpo, 1 = golpe completo, según el momento (0..1) de la animación.
+    static float Recorrido(float u)
+    {
+        if (u < 0.16f) return -0.35f * Mathf.Sin(u / 0.16f * Mathf.PI * 0.5f);                       // toma impulso
+        if (u < 0.42f) { float k = 1f - (u - 0.16f) / 0.26f; return Mathf.Lerp(1.12f, -0.35f, k * k * k); }   // sale rápido
+        if (u < 0.65f) return Mathf.Lerp(1.12f, 1f, (u - 0.42f) / 0.23f);                              // aguanta
+        return Mathf.SmoothStep(1f, 0f, (u - 0.65f) / 0.35f);                                          // se recoge
+    }
+
+    float sinBrazosHasta;                          // hasta cuándo siguen ocultos los brazos del modelo
+
+    // Altura del centro del cuerpo en este momento (de ahí salen los brazos).
+    float AlturaCuerpo(Vector3 hombro)
+    {
+        foreach (var r in solidos)
+            if (r != null && Sin(r.name) == "cuerpo_geo") return r.bounds.center.y;
+        return hombro.y - 0.1f * alturaPersonaje;
     }
 
     Vector3 dirEstocada = Vector3.right;
@@ -344,8 +367,22 @@ public class PunosDeTinta : MonoBehaviour
         plumilla.rotation = Quaternion.FromToRotation(Vector3.right, d);
     }
 
-    void OnDisable() { if (plumilla != null) plumilla.gameObject.SetActive(false); foreach (var m in manos) if (m.puno != null) { m.puno.gameObject.SetActive(false); m.brazo.gameObject.SetActive(false); if (m.codo != null) m.codo.localScale = m.escalaCodo; m.hueso.localScale = m.escalaMano; if (m.malla != null) m.malla.sharedMesh = m.mallaOriginal; } }
-    void OnDestroy() { if (plumilla != null) Destroy(plumilla.gameObject); foreach (var m in manos) if (m.puno != null) { Destroy(m.puno.gameObject); Destroy(m.brazo.gameObject); if (m.malla != null) m.malla.sharedMesh = m.mallaOriginal; if (m.mallaSoloPuno != null) Destroy(m.mallaSoloPuno); } }
+    void OnDisable()
+    {
+        if (plumilla != null) plumilla.gameObject.SetActive(false);
+        foreach (var m in manos) { Mostrar(m); m.peso = 0f; }
+    }
+
+    void OnDestroy()
+    {
+        if (plumilla != null) Destroy(plumilla.gameObject);
+        foreach (var m in manos)
+        {
+            if (m.puno != null) Destroy(m.puno.gameObject);
+            if (m.brazo != null) Destroy(m.brazo.gameObject);
+            if (m.mallaBrazo != null) Destroy(m.mallaBrazo);
+        }
+    }
 
     static int Codigo(AnimatorStateInfo s)
     {

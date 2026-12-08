@@ -195,7 +195,7 @@ public static class ConfiguradorNivel1Jugabilidad
         var eRun = Estado(sm, "Run", run, 1.4f);
         var eSalto = Estado(sm, "Salto", salto, 1.4f);
         var ePuno = Estado(sm, "Puno", puno, 1.2f);
-        var eAlt = Estado(sm, "PunoAlt", alterno, 1.35f);
+        var eAlt = Estado(sm, "PunoAlt", puno, 0.9f);      // golpes rectos: el cuerpo se mueve como en Puñetazo
         sm.defaultState = eIdle;
 
         var t1 = Paso(eIdle, eRun, 0.08f);

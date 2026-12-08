@@ -169,6 +169,10 @@ public static class ConstruirFlujoDelJuego
         var ajuste = arte.gameObject.AddComponent<AspectRatioFitter>();   // cubre toda la pantalla
         ajuste.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         ajuste.aspectRatio = arte.sprite != null ? arte.sprite.rect.width / arte.sprite.rect.height : 16f / 9f;
+        var animado = arte.gameObject.AddComponent<MenuAnimado>();       // capas animadas sobre la imagen fija
+        animado.fondoTrasero = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Menu principal/menu animado/Fondo trasero..png");
+        animado.escenario = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Menu principal/menu animado/Fondo Menu..png");
+        animado.murther = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Menu principal/menu animado/Murther..png");
         var velo = Imagen("Velo", lienzo, new Color(0f, 0f, 0f, 0.35f));
         velo.raycastTarget = false;
         velo.rectTransform.Estirar();

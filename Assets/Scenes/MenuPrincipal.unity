@@ -2896,6 +2896,7 @@ GameObject:
   - component: {fileID: 1579641066}
   - component: {fileID: 1579641065}
   - component: {fileID: 1579641064}
+  - component: {fileID: 1579641067}
   m_Layer: 0
   m_Name: ImagenMenu
   m_TagString: Untagged
@@ -2974,6 +2975,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1579641062}
   m_CullTransparentMesh: 1
+--- !u!114 &1579641067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1579641062}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a86b6034a9bff54d8234d86d5a8e174, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuAnimado
+  fondoTrasero: {fileID: 2800000, guid: 4ab3adbd7dced084191afa75bea1bb90, type: 3}
+  escenario: {fileID: 2800000, guid: a75cc64fa22a7f14ba9e8ebb536f5798, type: 3}
+  murther: {fileID: 2800000, guid: bbf992a836a67b74c8ab3fe1c3d0748c, type: 3}
 --- !u!1 &1607300491
 GameObject:
   m_ObjectHideFlags: 0

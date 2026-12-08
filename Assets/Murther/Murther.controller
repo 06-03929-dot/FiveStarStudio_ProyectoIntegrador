@@ -690,7 +690,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: PunoAlt
-  m_Speed: 1.35
+  m_Speed: 0.9
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -8938544670522560882}
@@ -703,7 +703,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 7400000, guid: f656ee5aebd327341b293dab0da657ea, type: 2}
+  m_Motion: {fileID: 7400000, guid: 805b47bc3e973f842a4ac70e26e191c5, type: 2}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
