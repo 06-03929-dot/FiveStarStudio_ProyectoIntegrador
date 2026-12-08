@@ -62,11 +62,13 @@ public class FrascoDeTinta : MonoBehaviour
         return true;
     }
 
-    // Tecla L: con 50 % de tinta o más, recarga vida y se consume ese 50 %.
+    // Tecla L (o el botón de vida del control): con 50 % de tinta o más, recarga vida y se consume ese 50 %.
     void RevisarRecarga()
     {
         var k = Keyboard.current;
-        if (!recargaConL || k == null || !k.lKey.wasPressedThisFrame) return;
+        var g = Gamepad.current;
+        bool pedir = (k != null && k.lKey.wasPressedThisFrame) || (g != null && g.rightShoulder.wasPressedThisFrame);
+        if (!recargaConL || !pedir || Time.timeScale <= 0f) return;      // en pausa no se recarga
         var vida = GetComponent<MurtherVida>();
         if (vida == null || vida.Muerto || vida.Vida >= vida.vidaMaxima - 0.01f) return;
         if (Tinta + 0.001f < costoRecarga) return;
@@ -88,7 +90,7 @@ public class FrascoDeTinta : MonoBehaviour
             if (recargaConL && antes < costoRecarga && Tinta >= costoRecarga)
             {
                 var progreso = GetComponent<ProgresoDelNivel>();
-                if (progreso != null) progreso.Mostrar("Oprime L para aumentar tu salud y evitar ser corrompido", 3.5f);
+                if (progreso != null) progreso.Mostrar("Oprime " + (ControlArduino.Conectado ? "B" : "L") + " para aumentar tu salud y evitar ser corrompido", 3.5f);
             }
         }
     }
