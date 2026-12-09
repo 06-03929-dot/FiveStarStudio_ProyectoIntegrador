@@ -4,8 +4,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
-// Cinemática de derrota según lo que mató a Murther. Al terminar (o al saltarla con Esc, Start
-// o B) regresa a MenuPrincipal; al recargar las escenas, el progreso empieza de cero.
+// Cinemática de derrota según lo que mató a Murther: aparece en cuanto muere. Al terminar (o al saltarla con Esc,
+// Start o B) regresa a MenuPrincipal; al recargar las escenas, el progreso empieza de cero.
 public class GameOverControlador : MonoBehaviour
 {
     public VideoClip videoCorredor;
@@ -13,7 +13,6 @@ public class GameOverControlador : MonoBehaviour
     public VideoClip videoArquero;           // nivel 2: flechas
     public VideoClip videoVentana;           // nivel 2: luz de las ventanas
     public VideoClip videoWendigo;           // nivel 3: mordida del Wendigo
-    public float pausaAntes = 0.35f;
     public float saltarDespuesDe = 1f;
     public string escenaAlTerminar = "MenuPrincipal";
 
@@ -41,13 +40,12 @@ public class GameOverControlador : MonoBehaviour
         else if (causa == CausaMuerte.Arquero) clip = videoArquero;
         else if (causa == CausaMuerte.Ventana) clip = videoVentana;
         else if (causa == CausaMuerte.Wendigo) clip = videoWendigo;
-        StartCoroutine(Rutina(clip));
+        // La columna trae un segundo en negro al principio: se salta para que se vea enseguida.
+        StartCoroutine(Rutina(clip, causa == CausaMuerte.Columna ? 1.0 : 0.0));
     }
 
-    IEnumerator Rutina(VideoClip clip)
+    IEnumerator Rutina(VideoClip clip, double desde)
     {
-        // Tiempo para ver cómo termina de borrarse la vida antes de la cinemática.
-        yield return new WaitForSecondsRealtime(Mathf.Max(pausaAntes, 1.1f));
         if (clip == null)
         {
             Debug.LogError("GameOverControlador: falta asignar el video de Game Over.");
@@ -55,7 +53,9 @@ public class GameOverControlador : MonoBehaviour
             yield break;
         }
 
+        // La pantalla de Game Over tapa el juego en el mismo instante de la muerte.
         var textura = new RenderTexture((int)clip.width, (int)clip.height, 0);
+        var imagen = CrearPantalla(textura);
         var video = gameObject.AddComponent<VideoPlayer>();
         video.playOnAwake = false;
         video.isLooping = false;
@@ -66,8 +66,11 @@ public class GameOverControlador : MonoBehaviour
         video.loopPointReached += _ => terminado = true;
         video.Prepare();
         for (float e = 0f; !video.isPrepared && e < 5f; e += Time.unscaledDeltaTime) yield return null;
-
-        FlujoFader.Instancia.Transicion(() => { CrearPantalla(textura); video.Play(); }, 0.4f);
+        video.time = desde;
+        video.Play();
+        // Hasta que llega el primer cuadro se ve negro (la textura nueva todavía no tiene imagen).
+        for (float e = 0f; video.frame < 0 && e < 1f; e += Time.unscaledDeltaTime) yield return null;
+        imagen.color = Color.white;
 
         float limite = (float)clip.length + 3f;
         for (float t = 0f; !terminado && t < limite; t += Time.unscaledDeltaTime)
@@ -78,7 +81,7 @@ public class GameOverControlador : MonoBehaviour
         FlujoFader.Instancia.IrAEscena(escenaAlTerminar);
     }
 
-    void CrearPantalla(RenderTexture textura)
+    RawImage CrearPantalla(RenderTexture textura)
     {
         var lienzo = new GameObject("PantallaGameOver", typeof(Canvas));
         var canvas = lienzo.GetComponent<Canvas>();
@@ -91,10 +94,13 @@ public class GameOverControlador : MonoBehaviour
 
         var pantalla = new GameObject("Video", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
         Estirar(pantalla, lienzo.transform);
-        pantalla.GetComponent<RawImage>().texture = textura;
+        var imagen = pantalla.GetComponent<RawImage>();
+        imagen.texture = textura;
+        imagen.color = Color.black;
         var ajuste = pantalla.GetComponent<AspectRatioFitter>();
         ajuste.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
         ajuste.aspectRatio = (float)textura.width / textura.height;
+        return imagen;
     }
 
     static void Estirar(GameObject go, Transform padre)

@@ -189,6 +189,8 @@ public class ProgresoDelNivel : MonoBehaviour
         string siguiente = nivel < 3 ? "Controles_Nivel" + (nivel + 1) : "MenuPrincipal";
         control.enabled = false;
         GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
+        // Al pasar el último nivel el juego está completo: salen los créditos.
+        if (nivel >= 3) { IntroLogos.SaltarIntro = true; CreditosRodantes.AlLlegarAlMenu = true; }
         FlujoFader.Instancia.IrAEscena(siguiente);
     }
 

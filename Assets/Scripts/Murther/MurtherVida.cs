@@ -19,6 +19,7 @@ public class MurtherVida : MonoBehaviour
     void Awake()
     {
         Vida = vidaMaxima;
+        AlmaEnemigo.Preparar();      // dibuja las almas que sueltan los enemigos
         // Interfaz de vida (cuerpo de tinta que se borra), arriba a la izquierda.
         if (GetComponent<VidaMurtherHUD>() == null) gameObject.AddComponent<VidaMurtherHUD>();
         // Pasos, carrera, salto y música del nivel.
@@ -35,6 +36,8 @@ public class MurtherVida : MonoBehaviour
         invulnerableHasta = Time.time + invulnerableTrasGolpe;
         Vida = Mathf.Max(0f, Vida - cantidad);
         Debug.Log("Murther recibe " + cantidad + " % de daño (" + causa + "). Vida: " + Vida + " %");
+        var salpicadura = GetComponent<MurtherTinta>();
+        if (salpicadura != null) salpicadura.SalpicarGolpe();      // el golpe le hace salpicar tinta
         if (Vida <= 0f) Morir(causa);
         else
         {

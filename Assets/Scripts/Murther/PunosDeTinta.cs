@@ -14,6 +14,9 @@ public class PunosDeTinta : MonoBehaviour
 {
     public float tamano = 1f;                     // escala general del puño
     public float suavizado = 22f;
+    public float crecimientoImpacto = 0.55f;      // cuánto crece el puño al pegarle a un enemigo (0.55 = 55 % más)
+    public float duracionImpacto = 0.34f;         // lo que tarda en volver a su tamaño
+    float impactoDesde = -10f;
 
     class Mano
     {
@@ -26,7 +29,7 @@ public class PunosDeTinta : MonoBehaviour
         public float peso;
     }
 
-    public float tamanoRelativo = 0.43f;           // ancho del puño respecto a la altura del personaje
+    public float tamanoRelativo = 0.52f;           // ancho del puño respecto a la altura del personaje
     public float grosorBrazo = 0.074f;            // radio del brazo respecto a la altura del personaje
     public float bordeCara = 0.98f;               // metros del centro de Murther al frente de su cabeza
     public float avancePuno = 0.05f;              // cuánto avanza el puño durante el golpe (altura del personaje)
@@ -167,6 +170,18 @@ public class PunosDeTinta : MonoBehaviour
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
+    public void Impacto() { impactoDesde = Time.time; }
+
+    // 0 -> 1 -> 0: crece de golpe y regresa con un pequeño rebote, como si fuera elástico.
+    float Estiron()
+    {
+        float k = (Time.time - impactoDesde) / duracionImpacto;
+        if (k < 0f || k >= 1f) return 0f;
+        if (k < 0.25f) return Mathf.Sin(k / 0.25f * Mathf.PI * 0.5f);
+        float r = (k - 0.25f) / 0.75f;
+        return Mathf.Cos(r * Mathf.PI * 1.5f) * (1f - r);
+    }
+
     // Guarda el puño y devuelve el brazo del modelo.
     static void Mostrar(Mano m)
     {
@@ -293,13 +308,14 @@ public class PunosDeTinta : MonoBehaviour
                 // Recorrido del golpe: toma impulso, sale rápido, aguanta un instante y se recoge. Al empezar el
                 // golpe izquierdo, el derecho solo termina de recogerse.
                 float avance = estado == 2 && !izquierdo ? e * 0.3f : Recorrido(u);
-                float ancho = tamanoRelativo * H * tamano * Mathf.Lerp(0.8f, 1f, e);
+                float estiron = Estiron();
+                float ancho = tamanoRelativo * H * tamano * Mathf.Lerp(0.8f, 1f, e) * (1f + crecimientoImpacto * estiron);
                 float recto = izquierdo ? 0.42f : 0.3f;       // la cabeza se inclina hacia delante
                 float x = control.transform.position.x + dir * (bordeCara + recto + ancho * 0.4f + avancePuno * 2f * H * avance);
-                float y = AlturaCuerpo(s0) + (izquierdo ? -0.035f : -0.08f) * H;
+                float y = AlturaCuerpo(s0) + (izquierdo ? 0.02f : -0.025f) * H + 0.14f * ancho * Mathf.Max(0f, estiron);   // al crecer no se entierra en el piso
                 m.puno.position = new Vector3(x, y, s0.z - 1.1f);
                 m.puno.rotation = Quaternion.Euler(0f, dir > 0f ? 0f : 180f, 0f);
-                m.puno.localScale = Vector3.one * ancho;
+                m.puno.localScale = new Vector3(1f + 0.14f * estiron, 1f - 0.05f * estiron, 1f) * ancho;   // se estira hacia el golpe
                 m.puno.gameObject.SetActive(true);
                 DibujarBrazo(m, s0, dir, new Vector3(dir, 0f, 0f), ancho, H, izquierdo ? -0.045f : -0.06f);
                 continue;

@@ -228,7 +228,7 @@ public class EnemigoArquero : MonoBehaviour, IEnemigoGolpeable
         StopAllCoroutines();
         atacando = false;
         esperaAtaque = intervaloAtaque * 0.6f;
-        if (Vida <= 0f) StartCoroutine(Morir());
+        if (Vida <= 0f) { AlmaEnemigo.Soltar(sprite, 1); StartCoroutine(Morir()); }
         else StartCoroutine(Destello());
     }
 

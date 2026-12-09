@@ -98,6 +98,28 @@ public class MurtherTinta : MonoBehaviour
         for (int i = 0; i < 12; i++) Gota(Salpicadura(2.5f, 4.2f), 0.07f, 0.2f);
     }
 
+    // Al recibir daño: la tinta de su cuerpo salta en todas direcciones, con gotas grandes y muchas pequeñas.
+    public void SalpicarGolpe()
+    {
+        Vector3 cuerpo = transform.position + new Vector3(0f, 1f, -1.2f);
+        for (int i = 0; i < 70; i++)
+        {
+            bool grande = i < 16;
+            float ang = Random.Range(-25f, 205f) * Mathf.Deg2Rad;
+            Vector2 d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+            var p = new ParticleSystem.EmitParams
+            {
+                position = cuerpo + (Vector3)(d * Random.Range(0.3f, 0.8f)),
+                velocity = d * (grande ? Random.Range(5f, 9f) : Random.Range(7f, 15f)),
+                startSize = (grande ? Random.Range(0.3f, 0.55f) : Random.Range(0.1f, 0.24f)) * escalaTinta,
+                startLifetime = Random.Range(0.45f, 0.85f),
+                startColor = colorTinta,
+                rotation = Random.Range(0f, 360f) * Mathf.Deg2Rad,
+            };
+            gotas.Emit(p, 1);
+        }
+    }
+
     static Vector2 Salpicadura(float minV, float maxV)
     {
         float lado = Random.value < 0.5f ? -1f : 1f;

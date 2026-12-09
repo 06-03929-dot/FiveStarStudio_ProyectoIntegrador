@@ -6,12 +6,15 @@ using UnityEngine.UI;
 // Capas, de atrás hacia delante: sombra difusa, extrusión oscura, contorno negro y letras de hueso.
 public static class TituloMenu
 {
-    public static void Aplicar(Text titulo)
+    static Texture2D hueso;       // la textura se crea una vez y la comparten todos los títulos
+
+    public static void Aplicar(Text titulo, int tamano = 104)
     {
         if (titulo == null || titulo.transform.parent == null) return;
         var padre = titulo.transform.parent;
         int indice = titulo.transform.GetSiblingIndex();
-        titulo.fontSize = Mathf.Max(titulo.fontSize, 104);
+        titulo.fontSize = Mathf.Max(titulo.fontSize, tamano);
+        float e = Mathf.Min(1f, titulo.fontSize / 104f);      // en letras más chicas, sombra y contorno más finos
         titulo.resizeTextForBestFit = false;
         var rt = titulo.rectTransform;
         Vector2 basePos = rt.anchoredPosition;
@@ -21,14 +24,14 @@ public static class TituloMenu
         for (int i = 0; i < capasSombra; i++)
         {
             float k = (i + 1f) / capasSombra;
-            float radio = 4f + 26f * k;
-            Copia(titulo, padre, new Color(0f, 0f, 0f, 0.055f), basePos + new Vector2(8f + 14f * k, -10f - 16f * k), ref indice);
+            float radio = (4f + 26f * k) * e;
+            Copia(titulo, padre, new Color(0f, 0f, 0f, 0.055f), basePos + new Vector2(8f + 14f * k, -10f - 16f * k) * e, ref indice);
             // anillo alrededor para que la sombra se ensanche en todas direcciones
             for (int a = 0; a < 6; a++)
             {
                 float ang = a * Mathf.PI * 2f / 6f + i * 0.4f;
                 Copia(titulo, padre, new Color(0f, 0f, 0f, 0.022f),
-                      basePos + new Vector2(10f + Mathf.Cos(ang) * radio, -14f + Mathf.Sin(ang) * radio * 0.8f), ref indice);
+                      basePos + new Vector2(10f * e + Mathf.Cos(ang) * radio, -14f * e + Mathf.Sin(ang) * radio * 0.8f), ref indice);
             }
         }
 
@@ -37,14 +40,14 @@ public static class TituloMenu
         for (int i = pasos; i >= 1; i--)
         {
             float v = Mathf.Lerp(0.02f, 0.16f, 1f - i / (float)pasos);
-            Copia(titulo, padre, new Color(v, v * 0.96f, v * 0.9f, 1f), basePos + new Vector2(i * 1.1f, -i * 1.5f), ref indice);
+            Copia(titulo, padre, new Color(v, v * 0.96f, v * 0.9f, 1f), basePos + new Vector2(i * 1.1f, -i * 1.5f) * e, ref indice);
         }
 
         // 3) Contorno negro.
         for (int a = 0; a < 12; a++)
         {
             float ang = a * Mathf.PI * 2f / 12f;
-            Copia(titulo, padre, new Color(0f, 0f, 0f, 1f), basePos + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * 3.6f, ref indice);
+            Copia(titulo, padre, new Color(0f, 0f, 0f, 1f), basePos + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (3.6f * e), ref indice);
         }
 
         // 4) Letras: texto blanco que sirve de máscara a la textura de hueso con grietas.
@@ -54,12 +57,13 @@ public static class TituloMenu
         mascara.showMaskGraphic = true;
         titulo.transform.SetSiblingIndex(indice);   // justo delante de todas las capas
 
-        var hueso = new GameObject("Hueso", typeof(RectTransform), typeof(RawImage));
-        hueso.transform.SetParent(titulo.transform, false);
-        var rh = (RectTransform)hueso.transform;
+        var relleno = new GameObject("Hueso", typeof(RectTransform), typeof(RawImage));
+        relleno.transform.SetParent(titulo.transform, false);
+        var rh = (RectTransform)relleno.transform;
         rh.anchorMin = Vector2.zero; rh.anchorMax = Vector2.one; rh.offsetMin = rh.offsetMax = Vector2.zero;
-        var img = hueso.GetComponent<RawImage>();
-        img.texture = TexturaHueso(1600, 200);
+        var img = relleno.GetComponent<RawImage>();
+        if (hueso == null) hueso = TexturaHueso(1600, 200);
+        img.texture = hueso;
         img.raycastTarget = false;
     }
 

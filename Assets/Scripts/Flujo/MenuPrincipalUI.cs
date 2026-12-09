@@ -17,12 +17,13 @@ public class MenuPrincipalUI : MonoBehaviour
 
     void Awake()
     {
-        // Título con letras de hueso y sombra negra difuminada.
+        // Título dibujado por el equipo, en color hueso (si faltara la imagen, letras de hueso por código).
         foreach (var texto in FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            if (texto.text == "MURTHER IN THE LIMBO") { TituloMenu.Aplicar(texto); break; }
+            if (texto.text == "MURTHER IN THE LIMBO") { PonerTitulo(texto); break; }
         panelMenu.SetActive(false);
         panelCreditos.SetActive(false);
         panelSalir.SetActive(false);
+        panelCreditos.AddComponent<CreditosRodantes>().menu = this;      // los créditos suben como en una película
         // Canción del menú: empieza al terminar la intro del logo y se repite.
         if (musicaMenu != null && musicaMenu.clip == null)
         {
@@ -32,10 +33,33 @@ public class MenuPrincipalUI : MonoBehaviour
         }
         intro.alTerminar = () =>
         {
+            if (CreditosRodantes.AlLlegarAlMenu)      // se acaba de terminar el juego
+            {
+                CreditosRodantes.AlLlegarAlMenu = false;
+                panelCreditos.SetActive(true);
+                Seleccionar(panelCreditos);
+                return;
+            }
             panelMenu.SetActive(true);
             Seleccionar(panelMenu);
             if (musicaMenu != null && musicaMenu.clip != null) musicaMenu.Play();
         };
+    }
+
+    // "MURTHER" es el dibujo de "Menu principal/menu letras.png" e "IN THE LIMBO" está armado con sus mismos trazos.
+    static void PonerTitulo(Text texto)
+    {
+        var dibujo = Resources.Load<Texture2D>("Titulo/TituloJuego");
+        if (dibujo == null) { TituloMenu.Aplicar(texto); return; }
+        texto.enabled = false;
+        var go = new GameObject("Titulo dibujado", typeof(RectTransform), typeof(RawImage));
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(texto.transform.parent, false);
+        rt.sizeDelta = new Vector2(860f, 860f * dibujo.height / dibujo.width);
+        rt.anchoredPosition = new Vector2(0f, 378f);
+        var imagen = go.GetComponent<RawImage>();
+        imagen.texture = dibujo;
+        imagen.raycastTarget = false;
     }
 
     void Update()

@@ -18,10 +18,44 @@ public static class TextosJuego
     };
 
     public const string TituloCreditos = "CRÉDITOS";
+    // Un renglón por línea. "#" = título con las letras del menú, "*" = subtítulo, vacío = espacio.
     public const string Creditos =
-        "Five Star Studios\n\n" +
-        "Murther Creations\n\n" +
-        "[PDF] Integrantes del equipo y roles\n\n" +
+        "*Coordinadoras:\n" +
+        "Valeria Guadalupe Jiménez Popomeyá\n" +
+        "Helen Cruz Orantes\n" +
+        "\n" +
+        "\n" +
+        "#Dirección de Arte\n" +
+        "Iver de Jesús Pérez Espinosa\n" +
+        "Valeria Guadalupe Jiménez Popomeyá\n" +
+        "Helen Cruz Orantes\n" +
+        "Rafael Ramos Vásquez\n" +
+        "Adrián Santamaria Fragoso\n" +
+        "\n" +
+        "\n" +
+        "#Animación\n" +
+        "Valeria Guadalupe Jiménez Popomeyá\n" +
+        "Iver de Jesús Pérez Espinosa\n" +
+        "Rafael Ramos Vásquez\n" +
+        "Miguel Ángel Pérez Velázquez\n" +
+        "\n" +
+        "\n" +
+        "#Dirección de Música\n" +
+        "Adrián Santamaria Fragoso\n" +
+        "Iver de Jesús Pérez Espinosa\n" +
+        "\n" +
+        "\n" +
+        "#Programación\n" +
+        "Valeria Guadalupe Jiménez Popomeyá\n" +
+        "Helen Cruz Orantes\n" +
+        "Iver de Jesús Pérez Espinosa\n" +
+        "\n" +
+        "\n" +
+        "Five Star Studios\n" +
+        "Murther Creations\n" +
+        "\n" +
+        "\n" +
+        "\n" +
         "Gracias por jugar";
 
     public const string PreguntaSalir = "¿Estás seguro de que quieres salir del juego?";

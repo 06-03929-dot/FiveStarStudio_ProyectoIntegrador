@@ -85,7 +85,13 @@ public class GolpeDeMurther : MonoBehaviour
     void Aplicar(IEnemigoGolpeable enemigo, float cantidad)
     {
         golpeados.Add(enemigo);
+        float vidaAntes = enemigo.Vida;
         AplicarDanio(enemigo, cantidad, direccion);
+        if (!conZona && enemigo.Vida < vidaAntes)               // el puñetazo conectó: el puño crece un instante
+        {
+            var punos = GetComponent<PunosDeTinta>();
+            if (punos != null) punos.Impacto();
+        }
     }
 
     // También lo usa el puño proyectil (cada proyectil lleva su propia lista de golpeados).

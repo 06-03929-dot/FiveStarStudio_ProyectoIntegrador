@@ -62,7 +62,7 @@ public class EnemigoCorredor : MonoBehaviour, IEnemigoGolpeable
         sentidoRetroceso = Mathf.Sign(sentido);
         Debug.Log("Corredor recibe " + cantidad + " % de daño. Vida: " + Vida + " %");
         StopAllCoroutines();
-        if (Vida <= 0f) StartCoroutine(Morir());
+        if (Vida <= 0f) { AlmaEnemigo.Soltar(sprite, 1); StartCoroutine(Morir()); }
         else StartCoroutine(Destello());
     }
 
