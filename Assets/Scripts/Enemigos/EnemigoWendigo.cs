@@ -21,7 +21,7 @@ public class EnemigoWendigo : MonoBehaviour, IEnemigoGolpeable
     public float esperaAsomar = 5f;             // segundos de ronda antes de asomar y morder
     public float tiempoVulnerable = 1.6f;       // se queda abajo tras morder: ahí se le puede golpear
     public float duracionFrontal = 5f;
-    public float tiempoMaterializar = 1.6f;     // lo que tarda en formarse mientras entra por la ventana
+    public float tiempoMaterializar = 2.4f;     // lo que tarda en formarse en la ventana (el desvanecido al revés)
     public float tiempoDesvanecer = 1.6f;       // lo que tarda en deshacerse al terminar de atacar
     public Vector2 ventana = new Vector2(-0.5f, 6.2f);   // centro del orificio de la ventana del nivel 3
     public float toleranciaVertical = 4f;
@@ -203,23 +203,23 @@ public class EnemigoWendigo : MonoBehaviour, IEnemigoGolpeable
             yield return null;
         }
 
-        // 2. Asoma por delante del mapa y baja siguiendo a Murther; se queda quieto un momento antes de morder.
+        // 2. Se materializa por delante del mapa, sobre Murther, entre humo; luego tiembla un momento antes de morder.
         Poner(true);
         golpeBajo = 1.1f * escala;
-        Expuesto = true;
         Sonar();
         float pies = murther.transform.position.y;
         float yMordida = pies + 1.1f + 1.77f * escala;              // con la mandíbula a la altura del pecho de Murther
         float techo = TechoSobre(murther.transform.position.x, pies);
         if (techo > -999f && !(plataformaFragil != null && plataformaFragil.Golpes >= 1)) yMordida = Mathf.Max(yMordida, techo + 1.77f * escala + 0.05f);   // no atraviesa la plataforma (salvo cuando la rompe)   // no atraviesa la plataforma
         float yAsomo = yMordida + 1.6f;
-        for (float t = 0f; t < 1.1f; t += Time.deltaTime)
+        float xAsomo = LimiteX(murther.transform.position.x);
+        sprite.color = new Color(1f, 1f, 1f, 0f);
+        Colocar(xAsomo, yAsomo, zDelante);
+        yield return Materializar(xAsomo, yAsomo, tiempoMaterializar * 0.8f, 0.35f, zDelante);
+        Expuesto = true;
+        for (float t = 0f; t < 0.35f; t += Time.deltaTime)
         {
-            float k = Mathf.SmoothStep(0f, 1f, t / 1.1f);
-            float objetivoX = LimiteX(murther.transform.position.x);
-            float x = t < 0.75f ? Mathf.MoveTowards(transform.position.x, objetivoX, 9f * Time.deltaTime) : transform.position.x;
-            float temblor = t > 0.75f ? Mathf.Sin(Time.time * 60f) * 0.07f : 0f;
-            Colocar(x + temblor, Mathf.Lerp(alturaRonda, yAsomo, k), zDelante);
+            Colocar(xAsomo + Mathf.Sin(Time.time * 60f) * 0.07f, yAsomo, zDelante);
             yield return null;
         }
         while (AtaqueDeColumna() && !Muerto) yield return null;       // espera a que las columnas terminen su ataque
@@ -306,14 +306,14 @@ public class EnemigoWendigo : MonoBehaviour, IEnemigoGolpeable
     // Entra por la ventana materializándose, se queda atacando delante del mapa y al final se desvanece.
     IEnumerator Frontal()
     {
-        Escalar(EscalaFrontal * 0.5f);
+        Escalar(EscalaFrontal);
         sprite.color = new Color(1f, 1f, 1f, 0f);
         Poner(true);
         Colocar(ventana.x, ventana.y, zDelante);
         animator.Play("Frontal", 0, 0f);
         animator.speed = 1f;
         Sonar();
-        yield return Materializar(tiempoMaterializar);
+        yield return Materializar(ventana.x, ventana.y, tiempoMaterializar, 0.6f, zDelante);
         golpeBajo = 0f;
         Expuesto = true;
         GolpearPlataformaFrontal();
@@ -341,26 +341,26 @@ public class EnemigoWendigo : MonoBehaviour, IEnemigoGolpeable
     }
 
     // El desvanecido al revés: entre el mismo humo, la cabeza sale de la ventana y se hace sólida.
-    IEnumerator Materializar(float segundos)
+    IEnumerator Materializar(float cx, float cy, float segundos, float humoAntes, float z)
     {
-        // Primero sale el humo de la ventana, como al desvanecerse, y entre él se va formando la cabeza.
-        float radio = 0.9f * EscalaFrontal;
+        // Primero sale el humo de la ventana, como al desvanecerse; entre él se forma la cabeza ya de su tamaño:
+        // pasa de espectro transparente a sólida.
+        float radio = 0.9f * escalaActual;
         float siguiente = 0f;
-        for (float t = 0f; t < 0.5f; t += Time.deltaTime)
+        for (float t = 0f; t < humoAntes; t += Time.deltaTime)
         {
-            for (siguiente -= Time.deltaTime; siguiente <= 0f; siguiente += 0.03f) SoltarHumo(ventana.x, ventana.y, radio);
+            for (siguiente -= Time.deltaTime; siguiente <= 0f; siguiente += 0.03f) SoltarHumo(cx, cy, radio);
             yield return null;
         }
         for (float t = 0f; t < segundos; t += Time.deltaTime)
         {
             float k = t / segundos, falta = 1f - k;
-            Escalar(Mathf.Lerp(EscalaFrontal * 0.5f, EscalaFrontal, Mathf.SmoothStep(0f, 1f, k)));
             float parpadeo = Mathf.PerlinNoise(Time.time * 17f, 0.7f) * falta;
             var color = Color.Lerp(Color.white, Espectro, falta);
-            color.a = Mathf.Clamp01(k - parpadeo * 0.5f);
+            color.a = Mathf.Clamp01(k * k * 1.1f - parpadeo * 0.4f);
             sprite.color = color;
-            Colocar(ventana.x + Mathf.Sin(Time.time * 26f) * 0.14f * falta, ventana.y + 0.9f * falta * falta, zDelante);
-            for (siguiente -= Time.deltaTime; siguiente <= 0f && k < 0.9f; siguiente += 0.03f) SoltarHumo(ventana.x, ventana.y, radio);
+            Colocar(cx + Mathf.Sin(Time.time * 26f) * 0.14f * falta, cy + 0.9f * falta * falta, z);
+            for (siguiente -= Time.deltaTime; siguiente <= 0f && k < 0.9f; siguiente += 0.03f) SoltarHumo(cx, cy, radio);
             yield return null;
         }
         sprite.color = Color.white;

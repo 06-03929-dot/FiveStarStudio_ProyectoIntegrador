@@ -131,10 +131,32 @@ public class CreditosRodantes : MonoBehaviour
         caja.anchorMin = caja.anchorMax = caja.pivot = new Vector2(0.5f, 1f);
         caja.anchoredPosition = new Vector2(0f, -y);
         caja.sizeDelta = new Vector2(1600f, alto);
-        var t = NuevoTexto(caja, contenido, tamano, 0f, alto);
-        TituloMenu.Aplicar(t, tamano);
+        // Con las mismas letras dibujadas del título del menú (Resources/Titulo/Creditos*); si faltara, letras de hueso.
+        var dibujo = Resources.Load<Texture2D>("Titulo/Creditos" + SinAcentos(contenido));
+        if (dibujo != null)
+        {
+            var go = new GameObject("Titulo dibujado", typeof(RectTransform), typeof(RawImage));
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(caja, false);
+            float escala = tamano * 0.0068f;
+            rt.sizeDelta = new Vector2(dibujo.width * escala, dibujo.height * escala);
+            rt.anchoredPosition = new Vector2(0f, -(dibujo.height - 135f) * escala * 0.5f);
+            var imagen = go.GetComponent<RawImage>();
+            imagen.texture = dibujo;
+            imagen.raycastTarget = false;
+        }
+        else TituloMenu.Aplicar(NuevoTexto(caja, contenido, tamano, 0f, alto), tamano);
         centroUltimo = y + alto * 0.5f;
         y += alto + 14f;
+    }
+
+    // "Dirección de Arte" -> "DIRECCIONDEARTE": el nombre de su imagen.
+    static string SinAcentos(string texto)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (char c in texto.ToUpperInvariant().Normalize(System.Text.NormalizationForm.FormD))
+            if (c >= 'A' && c <= 'Z') sb.Append(c);
+        return sb.ToString();
     }
 
     static Text NuevoTexto(Transform padre, string contenido, int tamano, float y, float alto)

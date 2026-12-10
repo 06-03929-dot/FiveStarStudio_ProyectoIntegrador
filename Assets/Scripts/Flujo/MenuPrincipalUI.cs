@@ -20,6 +20,9 @@ public class MenuPrincipalUI : MonoBehaviour
         // Título dibujado por el equipo, en color hueso (si faltara la imagen, letras de hueso por código).
         foreach (var texto in FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (texto.text == "MURTHER IN THE LIMBO") { PonerTitulo(texto); break; }
+        PonerNombreDibujado("Iniciar Juego", "BotonIniciar");
+        PonerNombreDibujado("Créditos", "BotonCreditos");
+        PonerNombreDibujado("Cerrar Juego", "BotonCerrar");
         panelMenu.SetActive(false);
         panelCreditos.SetActive(false);
         panelSalir.SetActive(false);
@@ -60,6 +63,31 @@ public class MenuPrincipalUI : MonoBehaviour
         var imagen = go.GetComponent<RawImage>();
         imagen.texture = dibujo;
         imagen.raycastTarget = false;
+    }
+
+    // Los botones principales llevan su nombre con las mismas letras dibujadas del título (Resources/Titulo/Boton*).
+    void PonerNombreDibujado(string etiqueta, string recurso)
+    {
+        var dibujo = Resources.Load<Texture2D>("Titulo/" + recurso);
+        if (dibujo == null || panelMenu == null) return;
+        foreach (var texto in panelMenu.GetComponentsInChildren<Text>(true))
+        {
+            if (texto.text != etiqueta) continue;
+            texto.enabled = false;
+            var go = new GameObject("Nombre dibujado", typeof(RectTransform), typeof(RawImage));
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(texto.transform.parent, false);
+            rt.SetSiblingIndex(texto.transform.GetSiblingIndex() + 1);
+            const float escala = 0.46f, altoLetras = 135f;          // mismo tamaño de letra en los tres (la tilde va arriba)
+            rt.sizeDelta = new Vector2(dibujo.width * escala, dibujo.height * escala);
+            rt.anchoredPosition = new Vector2(0f, -(dibujo.height - altoLetras) * escala * 0.5f);
+            var imagen = go.GetComponent<RawImage>();
+            imagen.texture = dibujo;
+            imagen.raycastTarget = false;
+            var trazo = texto.transform.parent.Find("Trazo de plumilla");
+            if (trazo != null) trazo.SetAsLastSibling();               // la línea de la plumilla sigue encima del nombre
+            return;
+        }
     }
 
     void Update()

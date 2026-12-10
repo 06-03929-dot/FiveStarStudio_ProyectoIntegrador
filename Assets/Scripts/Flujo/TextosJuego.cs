@@ -20,7 +20,7 @@ public static class TextosJuego
     public const string TituloCreditos = "CRÉDITOS";
     // Un renglón por línea. "#" = título con las letras del menú, "*" = subtítulo, vacío = espacio.
     public const string Creditos =
-        "*Coordinadoras:\n" +
+        "#COORDINACIÓN\n" +
         "Valeria Guadalupe Jiménez Popomeyá\n" +
         "Helen Cruz Orantes\n" +
         "\n" +
@@ -30,7 +30,7 @@ public static class TextosJuego
         "Valeria Guadalupe Jiménez Popomeyá\n" +
         "Helen Cruz Orantes\n" +
         "Rafael Ramos Vásquez\n" +
-        "Adrián Santamaria Fragoso\n" +
+        "Adrián Santamaría Fragoso\n" +
         "\n" +
         "\n" +
         "#Animación\n" +
@@ -41,7 +41,7 @@ public static class TextosJuego
         "\n" +
         "\n" +
         "#Dirección de Música\n" +
-        "Adrián Santamaria Fragoso\n" +
+        "Adrián Santamaría Fragoso\n" +
         "Iver de Jesús Pérez Espinosa\n" +
         "\n" +
         "\n" +
