@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
-// Cinemática de cómic. Si hay video ("Menú con subtítulos", de la carpeta Menu principal) se reproduce a pantalla
+// Cinemática de cómic. Si hay video ("Menú historia nuevo", de la carpeta Menu principal, en su copia MP4 a 1920) se reproduce a pantalla
 // completa y al terminar pasa a la siguiente escena; si no, cada panel (imagen o texto temporal) ocupa la
 // misma fracción de la duración total. Saltar con el botón o con Escape.
 public class CinematicaComic : MonoBehaviour

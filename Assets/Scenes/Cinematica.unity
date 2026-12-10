@@ -471,7 +471,7 @@ MonoBehaviour:
   textoPanel: {fileID: 588108480}
   textoTiempo: {fileID: 1633617429}
   paginas: []
-  video: {fileID: 32900000, guid: 46bd08bfea10d5046ad8fba1164cc3e7, type: 3}
+  video: {fileID: 32900000, guid: 183d4172f7e68fe45a43eda9f85206b7, type: 3}
   pantallaVideo: {fileID: 1445359253}
   margenFinal: 3
 --- !u!4 &690020796

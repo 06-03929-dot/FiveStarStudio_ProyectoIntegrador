@@ -331,10 +331,26 @@ public class EnemigoWendigo : MonoBehaviour, IEnemigoGolpeable
 
     static readonly Color Espectro = new Color(0.38f, 0.32f, 0.55f);      // tono con el que aparece y se va
 
-    // El desvanecido al revés: el humo baja hacia la cabeza mientras ella sale de la ventana y se hace sólida.
+    // Humo que se escapa de la cabeza hacia arriba: sale tanto al entrar por la ventana como al desvanecerse.
+    void SoltarHumo(float x, float y, float radio = -1f)
+    {
+        if (radio < 0f) radio = 0.9f * escalaActual;
+        var sale = new Vector3(x, y, zDelante) + (Vector3)(Random.insideUnitCircle * radio);
+        var hacia = sale + new Vector3(Random.Range(-1f, 1f), Random.Range(1.2f, 2.8f), 0f);
+        JironHumo.Soltar(sale, hacia, 0.8f, Random.Range(1.2f, 2.4f), ordenDelante + 1);
+    }
+
+    // El desvanecido al revés: entre el mismo humo, la cabeza sale de la ventana y se hace sólida.
     IEnumerator Materializar(float segundos)
     {
+        // Primero sale el humo de la ventana, como al desvanecerse, y entre él se va formando la cabeza.
+        float radio = 0.9f * EscalaFrontal;
         float siguiente = 0f;
+        for (float t = 0f; t < 0.5f; t += Time.deltaTime)
+        {
+            for (siguiente -= Time.deltaTime; siguiente <= 0f; siguiente += 0.03f) SoltarHumo(ventana.x, ventana.y, radio);
+            yield return null;
+        }
         for (float t = 0f; t < segundos; t += Time.deltaTime)
         {
             float k = t / segundos, falta = 1f - k;
@@ -344,12 +360,7 @@ public class EnemigoWendigo : MonoBehaviour, IEnemigoGolpeable
             color.a = Mathf.Clamp01(k - parpadeo * 0.5f);
             sprite.color = color;
             Colocar(ventana.x + Mathf.Sin(Time.time * 26f) * 0.14f * falta, ventana.y + 0.9f * falta * falta, zDelante);
-            for (siguiente -= Time.deltaTime; siguiente <= 0f && k < 0.85f; siguiente += 0.04f)
-            {
-                var llega = new Vector3(ventana.x, ventana.y, zDelante) + (Vector3)(Random.insideUnitCircle * (0.9f * escalaActual));
-                var desde = llega + new Vector3(Random.Range(-1f, 1f), Random.Range(1.2f, 2.8f), 0f);
-                JironHumo.Soltar(desde, llega, 0.8f, Random.Range(1.2f, 2.4f), ordenDelante + 1);
-            }
+            for (siguiente -= Time.deltaTime; siguiente <= 0f && k < 0.9f; siguiente += 0.03f) SoltarHumo(ventana.x, ventana.y, radio);
             yield return null;
         }
         sprite.color = Color.white;
@@ -359,7 +370,6 @@ public class EnemigoWendigo : MonoBehaviour, IEnemigoGolpeable
     IEnumerator Desvanecer(float segundos)
     {
         float x = transform.position.x, y = YCentro, z = transform.position.z;
-        float radio = 0.9f * escalaActual;
         float siguiente = 0f;
         for (float t = 0f; t < segundos; t += Time.deltaTime)
         {
@@ -369,12 +379,7 @@ public class EnemigoWendigo : MonoBehaviour, IEnemigoGolpeable
             color.a = Mathf.Clamp01(1f - k - parpadeo * 0.5f);
             sprite.color = color;
             Colocar(x + Mathf.Sin(Time.time * 26f) * 0.14f * k, y + 0.9f * k * k, z);
-            for (siguiente -= Time.deltaTime; siguiente <= 0f && k < 0.85f; siguiente += 0.04f)
-            {
-                var sale = new Vector3(x, y, zDelante) + (Vector3)(Random.insideUnitCircle * radio);
-                var hacia = sale + new Vector3(Random.Range(-1f, 1f), Random.Range(1.2f, 2.8f), 0f);
-                JironHumo.Soltar(sale, hacia, 0.8f, Random.Range(1.2f, 2.4f), ordenDelante + 1);
-            }
+            for (siguiente -= Time.deltaTime; siguiente <= 0f && k < 0.85f; siguiente += 0.04f) SoltarHumo(x, y);
             yield return null;
         }
         sprite.color = new Color(1f, 1f, 1f, 0f);
