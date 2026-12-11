@@ -43,6 +43,7 @@ public class DashCabeza : MonoBehaviour
             if (Time.time >= finDash) Terminar();
             return;
         }
+        if (control.caidaActiva) { disparoH = -1f; return; }        // durante la CaidaEstocada no sale la bola de tinta
         if (disparoH > 0f && Time.time >= disparoH) SoltarCabeza();
         if (SceneManager.GetActiveScene().name == "Nivel1" || control.bloqueado) return;     // habilidad del nivel 2 en adelante
         var k = Keyboard.current;
@@ -51,7 +52,7 @@ public class DashCabeza : MonoBehaviour
         bool pedirH = (k != null && k.hKey.wasPressedThisFrame) || (g != null && g.leftShoulder.wasPressedThisFrame);
         if (disparoH > 0f) return;                          // cargando el disparo
         if (pedir && Time.time >= libreDesde) Empezar();
-        else if (pedirH && Time.time >= libreDesde)
+        else if (pedirH && SceneManager.GetActiveScene().name == "Nivel3" && Time.time >= libreDesde)     // la bola de tinta es del nivel 3
         {
             var frasco = GetComponent<FrascoDeTinta>();
             if (frasco != null && frasco.DanioHecho >= danioParaH) CargarCabeza();

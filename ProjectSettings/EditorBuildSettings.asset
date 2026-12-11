@@ -29,6 +29,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Nivel3.unity
     guid: 085a4ebebbb3e8f4d9846879cf121a07
+  - enabled: 1
+    path: Assets/Scenes/Transicion1.unity
+    guid: 4827cb1d269f26f48b2b51d9531b138d
+  - enabled: 1
+    path: Assets/Scenes/Transicion2.unity
+    guid: d8b057aa5f27a484a8bf23bfd44cb7cd
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
   m_UseUCBPForAssetBundles: 0

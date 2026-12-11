@@ -73,7 +73,15 @@ public class FlujoFader : MonoBehaviour
             yield break;
         }
 
-        yield return Fundir(grupo.alpha, 1f, duracion);
+        // La música no se corta en seco: baja de volumen mientras la imagen se va a negro (y un poco más si hace falta).
+        var musica = MusicaSonando();
+        float t0 = Time.unscaledTime;
+        yield return Fundir(grupo.alpha, 1f, duracion, musica);
+        while (musica.Count > 0 && Time.unscaledTime - t0 < DuracionMusica)
+        {
+            ApagarMusica(musica, (Time.unscaledTime - t0) / DuracionMusica);
+            yield return null;
+        }
         yield return SceneManager.LoadSceneAsync(escena);
         yield return null;
         yield return Fundir(1f, 0f, duracion);
@@ -81,13 +89,35 @@ public class FlujoFader : MonoBehaviour
 
     IEnumerator RutinaTransicion(Action alMedio, float duracion)
     {
-        yield return Fundir(grupo.alpha, 1f, duracion);
+        var musica = MusicaSonando();                       // la canción que se va (menú / créditos) baja de volumen
+        yield return Fundir(grupo.alpha, 1f, duracion, musica);
         alMedio?.Invoke();
+        foreach (var p in musica) if (p.fuente != null) p.fuente.volume = p.volumen;   // el volumen vuelve para la próxima vez
         yield return null;
         yield return Fundir(1f, 0f, duracion);
     }
 
-    IEnumerator Fundir(float desde, float hasta, float duracion)
+    const float DuracionMusica = 1.5f;
+
+    struct Pista { public AudioSource fuente; public float volumen; }
+
+    // Las fuentes de música: sonando y de más de 8 segundos (o en bucle). Los efectos cortos no se tocan.
+    static System.Collections.Generic.List<Pista> MusicaSonando()
+    {
+        var lista = new System.Collections.Generic.List<Pista>();
+        foreach (var f in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            if (f.isPlaying && f.clip != null && (f.clip.length > 8f || (f.loop && f.clip.length > 4f)) && f.volume > 0.001f)
+                lista.Add(new Pista { fuente = f, volumen = f.volume });
+        return lista;
+    }
+
+    static void ApagarMusica(System.Collections.Generic.List<Pista> lista, float k)
+    {
+        foreach (var p in lista)
+            if (p.fuente != null) p.fuente.volume = p.volumen * (1f - Mathf.Clamp01(k));
+    }
+
+    IEnumerator Fundir(float desde, float hasta, float duracion, System.Collections.Generic.List<Pista> musica = null)
     {
         grupo.blocksRaycasts = true;
         // El primer cuadro después de cargar una escena puede durar medio segundo o más; sin este tope,
@@ -95,6 +125,7 @@ public class FlujoFader : MonoBehaviour
         for (float t = 0f; t < duracion; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
         {
             grupo.alpha = Mathf.Lerp(desde, hasta, t / duracion);
+            if (musica != null) ApagarMusica(musica, t / DuracionMusica);
             yield return null;
         }
         grupo.alpha = hasta;

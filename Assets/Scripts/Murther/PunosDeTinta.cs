@@ -172,6 +172,10 @@ public class PunosDeTinta : MonoBehaviour
 
     public void Impacto() { impactoDesde = Time.time; }
 
+    // Puño proyectil con la plumilla en la derecha: golpe recto del brazo izquierdo, sin animación del modelo.
+    float proyIzqDesde = -10f, proyIzqDuracion = 0.42f;
+    public void ProyectilIzquierdo(float duracion) { proyIzqDesde = Time.time; proyIzqDuracion = Mathf.Max(0.1f, duracion); }
+
     // 0 -> 1 -> 0: crece de golpe y regresa con un pequeño rebote, como si fuera elástico.
     float Estiron()
     {
@@ -261,8 +265,13 @@ public class PunosDeTinta : MonoBehaviour
         if (!listo) { if (Time.frameCount % 30 == 0) Preparar(); return; }
         float dir = control.Direccion >= 0f ? 1f : -1f;
         float t;
-        int estado = EstadoGolpe(control.animator, out t);      // 0 ninguno, 1 puño, 2 puño alterno, 3 estocada frontal, 4 estocada arriba, 5 caída
+        int estado = EstadoGolpe(control.animator, out t);      // 0 ninguno, 1 puño, 2 puño alterno, 3 estocada frontal, 4 estocada arriba, 5 caída, 6 puño proyectil izquierdo
+        // Con la plumilla no hay puñetazos: si el animador entrara a uno, se dibuja como estocada.
+        if (PlumillaEstado.Tiene && (estado == 1 || estado == 2)) estado = estado == 2 ? 4 : 3;
+        float proy = (Time.time - proyIzqDesde) / proyIzqDuracion;
+        if (proy >= 0f && proy < 1f && (estado == 0 || estado == 6)) { estado = 6; t = proy; }
         if (float.IsNaN(t) || float.IsInfinity(t)) t = 0f;
+        bool dePuno = estado == 1 || estado == 2 || estado == 6;     // golpe con puño de tinta (no estocada)
         // Se estira rápido y se recoge: 0 -> 1 -> 0 durante la animación.
         float envolvente = estado == 0 ? 0f : Envolvente(Mathf.Clamp01(t));
 
@@ -275,20 +284,22 @@ public class PunosDeTinta : MonoBehaviour
         // J = Puñetazo: puño derecho. J J = PuñetazoAlternado: primero el derecho y de ahí el izquierdo.
         float u = Mathf.Clamp01(t);
         float envDer = 0f, envIzq = 0f;
-        if (estado == 1 || estado >= 3) envDer = envolvente;      // el brazo derecho; con la plumilla es el que la lleva
-        else if (estado == 2)
+        if (estado == 1 || (estado >= 3 && estado <= 5)) envDer = envolvente;      // el brazo derecho; con la plumilla es el que la lleva
+        else if (estado == 2 || estado == 6)
         {
             envIzq = envolvente;                              // el derecho se recoge y sale solo el izquierdo
         }
 
         // Mientras dura un puñetazo no se ve ningún brazo del modelo: las animaciones los estiran en una tira.
-        if (estado == 1 || estado == 2) sinBrazosHasta = Time.time + 0.08f;
-        bool sinBrazos = estado < 3 && Time.time < sinBrazosHasta;
+        // Con el puño proyectil izquierdo solo se oculta ese brazo: el derecho sigue con la plumilla.
+        if (dePuno) sinBrazosHasta = Time.time + 0.08f;
+        bool sinBrazos = dePuno && Time.time < sinBrazosHasta;
 
         foreach (var m in manos)
         {
-            if (sinBrazos && m.brazoModelo != null && m.brazoModelo.enabled) { m.brazoModelo.enabled = false; m.oculto = true; }
-            else if (!sinBrazos) DevolverBrazo(m);
+            bool ocultar = sinBrazos && (estado != 6 || m == manos[0]);
+            if (ocultar && m.brazoModelo != null && m.brazoModelo.enabled) { m.brazoModelo.enabled = false; m.oculto = true; }
+            else if (!ocultar) DevolverBrazo(m);
 
             float objetivo = m == manos[1] ? envDer : envIzq;
             if (float.IsNaN(m.peso)) m.peso = 0f;
@@ -299,7 +310,7 @@ public class PunosDeTinta : MonoBehaviour
             float e = Mathf.SmoothStep(0f, 1f, m.peso);
             Vector3 s0 = m.hombro.position;
 
-            if (estado < 3)
+            if (dePuno)
             {
                 // El puño nunca entra en el personaje: sus dedos (la parte de atrás) quedan siempre pasado el borde de
                 // la cabeza y del cuerpo. Los dos golpes son rectos; el izquierdo sale un poco más arriba y llega más
@@ -307,7 +318,7 @@ public class PunosDeTinta : MonoBehaviour
                 bool izquierdo = m == manos[0];
                 // Recorrido del golpe: toma impulso, sale rápido, aguanta un instante y se recoge. Al empezar el
                 // golpe izquierdo, el derecho solo termina de recogerse.
-                float avance = estado == 2 && !izquierdo ? e * 0.3f : Recorrido(u);
+                float avance = (estado == 2 || estado == 6) && !izquierdo ? e * 0.3f : Recorrido(u);
                 float estiron = Estiron();
                 float ancho = tamanoRelativo * H * tamano * Mathf.Lerp(0.8f, 1f, e) * (1f + crecimientoImpacto * estiron);
                 float recto = izquierdo ? 0.42f : 0.3f;       // la cabeza se inclina hacia delante
@@ -325,10 +336,15 @@ public class PunosDeTinta : MonoBehaviour
             Guardar(m);
             float ang = (estado == 4 ? anguloEstocadaArriba : estado == 5 ? anguloCaida : 4f) * Mathf.Deg2Rad;
             Vector3 d = new Vector3(dir * Mathf.Cos(ang), Mathf.Sin(ang), 0f);
-            Vector3 codoMeta = s0 + (estado == 5 ? new Vector3(dir * 0.12f * H, 0.02f * H, 0f) : new Vector3(dir * 0.42f * H, -0.04f * H, 0f));
+            // En la CaidaEstocada la mano se queda pegada al costado (la plumilla es la que apunta abajo); si se estira
+            // el brazo hacia abajo, con la caída tan rápida se ve separado del cuerpo.
+            Vector3 codoMeta = s0 + (estado == 5 ? new Vector3(dir * 0.1f * H, -0.06f * H, 0f) : new Vector3(dir * 0.42f * H, -0.04f * H, 0f));
             codoMeta.z = m.hueso.position.z - 0.6f;
-            Vector3 metaMano = codoMeta + d * (alcanceRelativo * H * 0.85f);
+            Vector3 metaMano = codoMeta + d * (alcanceRelativo * H * (estado == 5 ? 0.3f : 0.85f));
             if (m == manos[1]) dirEstocada = d;
+            // CaidaEstocada: los brazos se quedan en la pose de la animación, pegados al cuerpo; solo la plumilla
+            // gira para apuntar hacia abajo. (Mover los huesos de la mano la separaba del cuerpo al caer.)
+            if (estado == 5) continue;
             if (m.codo != null) m.codo.position = Vector3.Lerp(m.codo.position, codoMeta, e);   // primero el codo: la mano es su hija
             m.hueso.position = Vector3.Lerp(m.hueso.position, metaMano, e);
         }
@@ -367,13 +383,14 @@ public class PunosDeTinta : MonoBehaviour
 
         var mano = manos[1].hueso;
         Vector3 d = new Vector3(dir * Mathf.Cos(52f * Mathf.Deg2Rad), Mathf.Sin(52f * Mathf.Deg2Rad), 0f);   // reposo: inclinada hacia delante
-        if (estado >= 3 && manos[1].peso > 0.03f) d = Vector3.Slerp(d, dirEstocada, Mathf.Clamp01(manos[1].peso * 1.5f));
+        bool estocada = estado >= 3 && estado <= 5;
+        if (estocada && manos[1].peso > 0.03f) d = Vector3.Slerp(d, dirEstocada, Mathf.Clamp01(manos[1].peso * 1.5f));
         // Siempre por delante de la cabeza (hacia la cámara): así, al mirar a cualquier lado, la plumilla no
         // atraviesa el casco.
         Vector3 pos = mano.position;
         float zFrente = cabezaRenderer != null ? cabezaRenderer.bounds.min.z : mano.position.z;
         pos.z = Mathf.Min(mano.position.z - 0.15f, zFrente - 0.4f);
-        if (estado < 3) pos.x += dir * 0.5f;                  // de reposo, un poco adelantada: deja libre la cara
+        if (!estocada) pos.x += dir * 0.5f;                  // de reposo, un poco adelantada: deja libre la cara
         if (descensoPlumilla > 0.001f)
         {
             pos += Vector3.up * (3.2f * descensoPlumilla);

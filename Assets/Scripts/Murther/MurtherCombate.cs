@@ -65,7 +65,7 @@ public class MurtherCombate : MonoBehaviour
             IniciarCaida();
         else if (atacar && !caidaEnCurso) Atacar();
 
-        if (Habilidades && ProyectilPresionado()) LanzarPunoProyectil();
+        if (Habilidades && !caidaEnCurso && ProyectilPresionado()) LanzarPunoProyectil();     // no durante la CaidaEstocada
 
         if (alternadoPendiente && Time.time >= inicioPuno + duracionPuno * 0.7f)
         {
@@ -98,7 +98,13 @@ public class MurtherCombate : MonoBehaviour
 
     void Disparar(string nombre)
     {
-        if (control.animator != null) control.animator.SetTrigger(nombre);
+        if (control.animator != null)
+        {
+            // Con la plumilla solo hay estocadas: se borra cualquier puñetazo que hubiera quedado pendiente en el
+            // animador (si no, al volver a reposo salía un puñetazo antes de la estocada).
+            if (PlumillaEstado.Tiene) { control.animator.ResetTrigger("Puno"); control.animator.ResetTrigger("PunoAlt"); }
+            control.animator.SetTrigger(nombre);
+        }
         switch (nombre)
         {
             case "Puno": golpe.Lanzar(false); Sonar(sonidoPuno); break;
@@ -152,7 +158,11 @@ public class MurtherCombate : MonoBehaviour
             return;
         }
         libreProyectil = Time.time + esperaProyectil;
-        if (control.animator != null) control.animator.SetTrigger("PunoProyectil");
+        // Con la plumilla en la mano derecha, el puño sale con el brazo izquierdo y la plumilla no se suelta:
+        // no se usa la animación (mueve el brazo derecho); PunosDeTinta dibuja el golpe del izquierdo.
+        var punos = GetComponent<PunosDeTinta>();
+        if (PlumillaEstado.Tiene && punos != null) punos.ProyectilIzquierdo(duracionPuno);
+        else if (control.animator != null) control.animator.SetTrigger("PunoProyectil");
         Sonar(sonidoProyectil);
         float dir = control.Direccion >= 0f ? 1f : -1f;
         ProyectilPuno.Lanzar(transform.position + new Vector3(dir * 0.9f, 1.0f, -0.3f), dir, golpe, danioProyectil);

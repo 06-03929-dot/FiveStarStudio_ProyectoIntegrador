@@ -56,7 +56,7 @@ public class CreditosRodantes : MonoBehaviour
         if (esperaFinal >= PausaFinal && menu != null)
         {
             terminado = true;
-            menu.VolverDeCreditos();
+            menu.TerminarCreditos();
         }
     }
 

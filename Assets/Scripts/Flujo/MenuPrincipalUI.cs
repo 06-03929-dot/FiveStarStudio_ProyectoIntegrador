@@ -14,6 +14,7 @@ public class MenuPrincipalUI : MonoBehaviour
     public string escenaCinematica = "Cinematica";
 
     bool iniciando;
+    bool mostrandoLogo;       // el logo de Five Star tras los créditos (Esc no debe hacer otra cosa)
 
     void Awake()
     {
@@ -96,7 +97,7 @@ public class MenuPrincipalUI : MonoBehaviour
         var k = Keyboard.current;
         var g = Gamepad.current;
         bool atras = (k != null && k.escapeKey.wasPressedThisFrame) || (g != null && g.buttonEast.wasPressedThisFrame);
-        if (atras)
+        if (atras && !mostrandoLogo)
         {
             if (panelSalir.activeSelf) CancelarSalir();
             else if (panelCreditos.activeSelf) VolverDeCreditos();
@@ -121,6 +122,17 @@ public class MenuPrincipalUI : MonoBehaviour
     public void AbrirCreditos()
     {
         FlujoFader.Instancia.Transicion(() => { panelMenu.SetActive(false); panelCreditos.SetActive(true); Seleccionar(panelCreditos); });
+    }
+
+    // Los créditos llegaron al final solos: sale el logo de Five Star Studio y luego el menú.
+    public void TerminarCreditos()
+    {
+        if (mostrandoLogo) return;
+        if (intro == null) { VolverDeCreditos(); return; }
+        mostrandoLogo = true;
+        intro.StartCoroutine(intro.LogoTrasCreditos(
+            () => { panelCreditos.SetActive(false); panelMenu.SetActive(true); },
+            () => { mostrandoLogo = false; Seleccionar(panelMenu); }));
     }
 
     public void VolverDeCreditos()

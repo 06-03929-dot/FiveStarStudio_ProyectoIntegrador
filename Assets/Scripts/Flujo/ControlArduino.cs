@@ -16,11 +16,9 @@ public class ControlArduino : MonoBehaviour
     // Número de cada botón en el mensaje (el mismo orden que en el programa del Arduino).
     const int X = 1, Y = 2, B = 4, A = 8, Pausa = 16, Palanca = 32, GatilloIzq = 64, GatilloDer = 128;
 
-    const float TiempoCarga = 0.6f;           // segundos manteniendo X para el ataque cargado
 
     public static bool Conectado { get; private set; }
 
-    float inicioX = -1f;                      // desde cuándo está apretado X
     bool yAntes, yAereo;                      // si el toque actual de Y fue un ataque aéreo
     MurtherController murther;
 
@@ -93,10 +91,8 @@ public class ControlArduino : MonoBehaviour
         if (murther == null) murther = FindFirstObjectByType<MurtherController>();
         bool enNivel = murther != null;
 
-        // X: ataque ligero al tocarlo; si se mantiene, además sale el ataque cargado.
-        if ((b & X) == 0) inicioX = -1f;
-        else if (inicioX < 0f) inicioX = Time.unscaledTime;
-        bool cargado = (b & GatilloIzq) != 0 || (inicioX >= 0f && Time.unscaledTime - inicioX >= TiempoCarga);
+        // X: ataque ligero. La bola de tinta (H) sale solo con el gatillo izquierdo: mantener X o Y ya no la dispara.
+        bool cargado = (b & GatilloIzq) != 0;
 
         // Y: en el aire y con la plumilla es el ataque aéreo (estocada hacia abajo); si no, el puño proyectil.
         bool yAhora = (b & Y) != 0;

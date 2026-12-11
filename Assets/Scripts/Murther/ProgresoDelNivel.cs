@@ -191,7 +191,9 @@ public class ProgresoDelNivel : MonoBehaviour
         GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
         // Al pasar el último nivel el juego está completo: salen los créditos.
         if (nivel >= 3) { IntroLogos.SaltarIntro = true; CreditosRodantes.AlLlegarAlMenu = true; }
-        FlujoFader.Instancia.IrAEscena(siguiente);
+        // Del nivel 1 al 2 y del 2 al 3 sale primero la transición animada; después del 3 van los créditos.
+        if (nivel < 3) TransicionDeNivel.Ir(nivel, siguiente);
+        else FlujoFader.Instancia.IrAEscena(siguiente);
     }
 
     public void Mostrar(string texto, float segundos)
