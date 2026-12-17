@@ -109,7 +109,35 @@ public class FlechaArquero : MonoBehaviour
     {
         terminada = true;
         var clip = AudioJuego.Clip(golpeo ? "FlechaGolpea" : "FlechaFalla");
-        AudioJuego.Reproducir(clip, golpeo ? volumenGolpe : volumenFalla);
+        if (golpeo) AudioJuego.Reproducir(clip, volumenGolpe);
+        else SonidoQueSeAleja.Soltar(clip, volumenFalla);      // baja mientras la flecha se pierde de vista
         Destroy(gameObject);
+    }
+}
+
+// El sonido de la flecha fallada se va apagando, como si la flecha se alejara, hasta quedar en silencio.
+public class SonidoQueSeAleja : MonoBehaviour
+{
+    const float Duracion = 2.2f;
+
+    AudioSource fuente;
+    float volumen, t;
+
+    public static void Soltar(AudioClip clip, float volumen)
+    {
+        if (clip == null) return;
+        var go = new GameObject("Sonido de flecha que se aleja");
+        var s = go.AddComponent<SonidoQueSeAleja>();
+        s.volumen = volumen;
+        s.fuente = AudioJuego.Fuente(go, clip, false, volumen);
+        s.fuente.Play();
+    }
+
+    void Update()
+    {
+        t += Time.deltaTime;
+        float k = 1f - Mathf.Clamp01(t / Duracion);
+        fuente.volume = volumen * k * k;      // cae rápido al principio y termina suave
+        if (t >= Duracion) Destroy(gameObject);
     }
 }

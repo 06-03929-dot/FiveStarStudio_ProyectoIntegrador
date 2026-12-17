@@ -11,6 +11,8 @@ public class CamaraNivel : MonoBehaviour
     public float alturaMundo = 12f;
     public float suavizado = 8f;
     public float distanciaZ = 10f;
+    // Lo más bajo que se ve: apenas debajo del piso (y = 0). Si la imagen baja más, los pies se ven flotando.
+    public float bordeInferior = -0.04f;
 
     // Acercamiento temporal (animación de la llave): la cámara se acerca a un punto del mundo.
     public static float Zoom = 1f;            // 1 = normal
@@ -28,7 +30,8 @@ public class CamaraNivel : MonoBehaviour
 
         var b = fondo.bounds;
         float aspecto = cam.aspect;
-        float tam = Mathf.Min(alturaMundo * 0.5f, b.extents.y, b.extents.x / aspecto);
+        float abajo = Mathf.Max(b.min.y, bordeInferior);
+        float tam = Mathf.Min(alturaMundo * 0.5f, (b.max.y - abajo) * 0.5f, b.extents.x / aspecto);
         float zoom = Application.isPlaying ? Mathf.Max(1f, Zoom) : 1f;
         float mezcla = Application.isPlaying ? Mathf.Clamp01(Mezcla) : 0f;
         float tamBase = tam;
@@ -40,9 +43,9 @@ public class CamaraNivel : MonoBehaviour
         x = Mathf.Lerp(x, Foco.x, mezcla);
         x = Mathf.Clamp(x, b.min.x + mitadAncho, b.max.x - mitadAncho);
         // Anclada abajo: el piso siempre se ve; si sobra alto, se recorta por arriba.
-        float y = Mathf.Clamp(b.min.y + tamBase, b.min.y + tamBase, b.max.y - tamBase);
+        float y = abajo + tamBase;
         y = Mathf.Lerp(y - tamBase + tam, Foco.y, mezcla);          // al acercar, mantiene el piso hasta ir al foco
-        y = Mathf.Clamp(y, b.min.y + tam, Mathf.Max(b.min.y + tam, b.max.y - tam));
+        y = Mathf.Clamp(y, abajo + tam, Mathf.Max(abajo + tam, b.max.y - tam));
 
         var p = transform.position;
         float nx = inmediato || mezcla > 0f ? x : Mathf.Lerp(p.x, x, 1f - Mathf.Exp(-suavizado * Time.deltaTime));

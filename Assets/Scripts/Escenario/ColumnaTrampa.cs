@@ -164,7 +164,7 @@ public class ColumnaTrampa : MonoBehaviour
     {
         if (sonido == null || sonidoColumna == null) return;
         float distancia = murther != null ? Mathf.Abs(murther.transform.position.x - baseX) : 0f;
-        float volumen = Mathf.Clamp01(1f - (distancia - 4f) / 16f) * 0.9f;
+        float volumen = Mathf.Clamp01(1f - (distancia - 4f) / 16f);
         if (volumen > 0.02f) sonido.PlayOneShot(sonidoColumna, volumen);
     }
 
